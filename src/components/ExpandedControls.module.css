@@ -1,0 +1,88 @@
+.controls {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0.6rem 0.6rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  align-content: start;
+  gap: 0.6rem;
+  overscroll-behavior: contain;
+}
+
+.toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 0.25rem;
+}
+
+.nameInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 0.6rem;
+  background: rgb(0 0 0 / 0.25);
+  color: inherit;
+  font: inherit;
+  user-select: text;
+}
+
+.close {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.3);
+  font-size: 1.1rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 0.22);
+}
+
+.section h3 {
+  margin: 0 0 0.1rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.75;
+}
+
+.action {
+  padding: 0.7rem;
+  border-radius: 0.6rem;
+  background: rgb(255 255 255 / 0.16);
+  font-weight: 600;
+}
+
+.action:active {
+  background: rgb(255 255 255 / 0.3);
+}
+
+.opponent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.swatch {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid white;
+}
+
+.hint {
+  margin: 0.2rem 0 0;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}

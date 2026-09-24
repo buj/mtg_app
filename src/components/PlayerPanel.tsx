@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { COUNTERS } from '../game/counters';
+import { signed } from '../game/log';
+import { isEliminated } from '../game/reducer';
+import type { Player } from '../game/types';
+import { useRepeatPress } from '../hooks/useRepeatPress';
+import { useGameDispatch } from '../state/context';
+import { ExpandedControls } from './ExpandedControls';
+import styles from './PlayerPanel.module.css';
+
+export type PanelMode = 'normal' | 'compact' | 'expanded';
+
+interface DragHandlers {
+  onPointerDown: (e: PointerEvent<HTMLElement>) => void;
+  onPointerMove: (e: PointerEvent<HTMLElement>) => void;
+  onPointerUp: (e: PointerEvent<HTMLElement>) => void;
+  onPointerCancel: (e: PointerEvent<HTMLElement>) => void;
+}
+
+interface Props {
+  player: Player;
+  opponents: Player[];
+  mode: PanelMode;
+  /** Pointer handlers for tap-to-expand and drag-for-commander-damage. */
+  dragHandlers: DragHandlers;
+  onToggleExpand: () => void;
+  isDropTarget: boolean;
+  isDragSource: boolean;
+  isHighlighted: boolean;
+  isChosen: boolean;
+}
+
+/** Sum of recent changes to `value`, cleared after a short pause. */
+function useRecentDelta(value: number, ms = 2000) {
+  const [delta, setDelta] = useState(0);
+  const prev = useRef(value);
+  useEffect(() => {
+    const d = value - prev.current;
+    prev.current = value;
+    if (d === 0) return;
+    setDelta((x) => x + d);
+    const t = window.setTimeout(() => setDelta(0), ms);
+    return () => window.clearTimeout(t);
+  }, [value, ms]);
+  return delta;
+}
+
+export function PlayerPanel(props: Props) {
+  const { player, opponents, mode, dragHandlers, onToggleExpand } = props;
+  const dispatch = useGameDispatch();
+  const changeLife = (delta: number) => dispatch({ type: 'changeLife', playerId: player.id, delta, at: Date.now() });
+  const minus = useRepeatPress((n) => changeLife(-n), 1);
+  const plus = useRepeatPress(changeLife, 1);
+  const delta = useRecentDelta(player.life);
+  const dead = isEliminated(player);
+
+  const badges = [
+    ...COUNTERS.filter((c) => player.counters[c.id] > 0).map((c) => ({
+      key: c.id,
+      text: `${c.symbol}${player.counters[c.id]}`,
+      title: c.label,
+      color: undefined as string | undefined,
+    })),
+    ...opponents
+      .filter((o) => (player.commanderDamage[o.id] ?? 0) > 0)
+      .map((o) => ({
+        key: o.id,
+        text: `⚔${player.commanderDamage[o.id]}`,
+        title: `Commander damage from ${o.name}`,
+        color: o.color,
+      })),
+  ];
+
+  const classes = [
+    styles.panel,
+    styles[mode],
+    dead && styles.dead,
+    props.isDropTarget && styles.dropTarget,
+    props.isDragSource && styles.dragSource,
+    props.isHighlighted && styles.highlighted,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const lifeBlock = (
+    <div
+      className={styles.center}
+      role="button"
+      tabIndex={0}
+      aria-label={`${player.name}: ${player.life} life. Tap for more, drag to another player for commander damage.`}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onToggleExpand()}
+      {...dragHandlers}
+    >
+      <span className={styles.name}>{player.name}</span>
+      <span className={styles.life}>{player.life}</span>
+      {badges.length > 0 && (
+        <span className={styles.badges}>
+          {badges.map((b) => (
+            <span key={b.key} className={styles.badge} title={b.title} style={{ '--badge-color': b.color } as CSSProperties}>
+              {b.text}
+            </span>
+          ))}
+        </span>
+      )}
+      {dead && <span className={styles.skull}>☠</span>}
+      {props.isChosen && <span className={styles.chosen}>Goes first!</span>}
+    </div>
+  );
+
+  return (
+    <div className={classes} style={{ '--player-color': player.color } as CSSProperties}>
+      {mode === 'normal' && (
+        <button className={`${styles.side} ${styles.minus}`} aria-label={`${player.name} lose 1 life`} {...minus}>
+          −
+        </button>
+      )}
+      {mode !== 'expanded' && lifeBlock}
+      {delta !== 0 && mode !== 'expanded' && <span className={styles.delta}>{signed(delta)}</span>}
+      {mode === 'normal' && (
+        <button className={`${styles.side} ${styles.plus}`} aria-label={`${player.name} gain 1 life`} {...plus}>
+          +
+        </button>
+      )}
+      {mode === 'expanded' && <ExpandedControls player={player} opponents={opponents} onClose={onToggleExpand} />}
+    </div>
+  );
+}

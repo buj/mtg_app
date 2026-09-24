@@ -1,0 +1,22 @@
+.seat {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+/* Swap width/height for sideways seats so the content fills the cell once rotated. */
+.rotor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100cqw;
+  height: 100cqh;
+  container-type: size;
+}
+
+.rotor.sideways {
+  width: 100cqh;
+  height: 100cqw;
+}

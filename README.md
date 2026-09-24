@@ -1,0 +1,58 @@
+# MTG Life Counter
+
+A life counter for Magic: The Gathering Commander games (2–4 players). It's a static
+progressive web app (PWA): install it to your home screen and it works offline.
+
+## Using it
+
+- **Life:** tap the − / + side of a player's section. Hold to change by 10.
+- **More controls:** tap a player's life total. Their section expands (the others
+  shrink) and shows "each opponent loses 1", counters (poison, commander tax, energy,
+  experience, rad) and commander damage taken.
+- **Commander damage:** drag from the attacking player's life total to the defending
+  player's section. A dialog opens, turned to face the defender.
+- **Menu** (the button in the middle): new game (player count, seating layout,
+  starting life), pick a random player, undo, and history.
+
+Sections are rotated to face each seat around the table. The game is saved to
+`localStorage`, so a reload or an app switch doesn't lose it, and the screen stays
+on during play (Screen Wake Lock API).
+
+## Development
+
+```sh
+npm install
+npm run dev        # dev server
+npm test           # unit tests (Vitest)
+npm run test:e2e   # browser tests (Playwright)
+npm run lint
+npm run build      # static site in dist/
+```
+
+If Playwright's own Chromium isn't installed, point the tests at another one with
+`CHROMIUM_PATH=/path/to/chromium`. `npm run icons` regenerates the PNG app icons from
+`public/favicon.svg`.
+
+### Layout
+
+```
+src/
+  game/        pure TypeScript: types, reducer, layouts, counters (unit-tested)
+  state/       React context + localStorage persistence
+  hooks/       wake lock, press-and-hold, drag for commander damage, random picker
+  components/  player panel, expanded controls, dialogs
+e2e/           Playwright tests
+```
+
+All game changes go through `gameReducer` in `src/game/reducer.ts`. Each change is an
+action, and quick repeated taps are merged into one history step, which is what undo
+and the history view use.
+
+Seating layouts are data in `src/game/layouts.ts`: a grid plus a rotation for each seat.
+Adding a layout means adding one entry there.
+
+## Deploying
+
+`.github/workflows/ci.yml` runs the checks on every push and pull request. On `main`
+it also deploys to GitHub Pages. To turn deployment on, go to **Settings → Pages →
+Source** and choose **GitHub Actions**.

@@ -1,0 +1,53 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.3rem 2rem 2.3rem;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.label {
+  min-width: 0;
+  font-size: 0.85rem;
+  line-height: 1.15;
+}
+
+.btn {
+  height: 2.3rem;
+  border-radius: 0.6rem;
+  background: rgb(255 255 255 / 0.14);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.btn:active {
+  background: rgb(255 255 255 / 0.3);
+}
+
+.value {
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.danger {
+  color: var(--danger);
+}
+
+.large {
+  grid-template-columns: 3.5rem 1fr 3.5rem;
+}
+
+/* The big life stepper speaks for itself; its buttons keep the label for screen readers. */
+.large .label {
+  display: none;
+}
+
+.large .btn {
+  height: 3.5rem;
+  font-size: 1.8rem;
+}
+
+.large .value {
+  font-size: 2.2rem;
+}

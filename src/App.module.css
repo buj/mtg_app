@@ -1,0 +1,36 @@
+.board {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  transition:
+    grid-template-rows 0.25s ease,
+    grid-template-columns 0.25s ease;
+}
+
+.menuButton {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  width: 3.25rem;
+  height: 3.25rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--bg);
+  border: 3px solid var(--surface-2);
+  box-shadow: 0 0 0 4px var(--bg);
+}
+
+.menuButton svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  fill: none;
+}

@@ -1,5 +1,5 @@
-import { COMMANDER_DAMAGE_LETHAL } from '../game/counters';
 import type { Rotation } from '../game/layouts';
+import { PLAYER_LOOK } from '../game/players';
 import type { Player } from '../game/types';
 import { useGameDispatch } from '../state/context';
 import styles from './Dialogs.module.css';
@@ -15,31 +15,30 @@ interface Props {
 
 export function CommanderDamageDialog({ source, target, rotation, onClose }: Props) {
   const dispatch = useGameDispatch();
-  const total = target.commanderDamage[source.id] ?? 0;
+  const from = PLAYER_LOOK[source.id];
+  const to = PLAYER_LOOK[target.id];
 
   return (
     <Modal title="Commander damage" onClose={onClose} rotation={rotation}>
       <p className={styles.matchup}>
-        <span className={styles.chip} style={{ background: source.color }}>
-          {source.name}
+        <span className={styles.chip} style={{ background: from.color }}>
+          {from.label}
         </span>
         <span aria-hidden>→</span>
-        <span className={styles.chip} style={{ background: target.color }}>
-          {target.name}
+        <span className={styles.chip} style={{ background: to.color }}>
+          {to.label}
         </span>
       </p>
       <Stepper
         large
         label="Total"
-        value={total}
-        danger={total >= COMMANDER_DAMAGE_LETHAL}
+        value={target.commanderDamage[source.id] ?? 0}
         onChange={(delta) =>
           dispatch({ type: 'commanderDamage', sourceId: source.id, targetId: target.id, delta, at: Date.now() })
         }
       />
       <p className={styles.muted}>
-        {target.name} is at {target.life} life
-        {total >= COMMANDER_DAMAGE_LETHAL && ' — lethal commander damage!'}
+        {to.label} is at {target.life} life
       </p>
       <button className={styles.primary} onClick={onClose}>
         Done

@@ -1,12 +1,13 @@
 import { COUNTER_BY_ID } from './counters';
-import type { LogEntry, Player } from './types';
+import { PLAYER_LOOK } from './players';
+import type { LogEntry, PlayerId } from './types';
 
 export function signed(n: number): string {
   return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0';
 }
 
-export function describeEntry(entry: LogEntry, players: Player[]): string {
-  const name = (id: string) => players.find((p) => p.id === id)?.name ?? '?';
+export function describeEntry(entry: LogEntry): string {
+  const name = (id: PlayerId) => PLAYER_LOOK[id].label;
   switch (entry.kind) {
     case 'life':
       return `${name(entry.playerId)} ${signed(entry.delta)} life (${entry.value})`;
@@ -14,7 +15,7 @@ export function describeEntry(entry: LogEntry, players: Player[]): string {
       return `${name(entry.playerId)} ${signed(entry.delta)} ${COUNTER_BY_ID[entry.counter].label.toLowerCase()} (${entry.value})`;
     case 'commander':
       return `${name(entry.sourceId)} → ${name(entry.playerId)}: ${signed(entry.delta)} commander damage (${entry.value} total)`;
-    case 'drain':
-      return `Each opponent of ${name(entry.playerId)} ${signed(entry.delta)} life`;
+    case 'impactTremors':
+      return `Impact Tremors from ${name(entry.playerId)}: each opponent ${signed(entry.delta)} life`;
   }
 }

@@ -20,9 +20,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('adjusts life with the quick buttons and survives a reload', async ({ page }) => {
-  await page.getByRole('button', { name: 'Player 1 lose 1 life' }).click();
-  await page.getByRole('button', { name: 'Player 1 lose 1 life' }).click();
-  await page.getByRole('button', { name: 'Player 2 gain 1 life' }).click();
+  await page.getByRole('button', { name: 'Blue lose 1 life' }).click();
+  await page.getByRole('button', { name: 'Blue lose 1 life' }).click();
+  await page.getByRole('button', { name: 'Red gain 1 life' }).click();
   await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/38 life/);
   await expect(lifeOf(page, 'p2')).toHaveAccessibleName(/41 life/);
 
@@ -47,11 +47,11 @@ test('drags from one player to another for commander damage', async ({ page }) =
   for (let i = 0; i < 3; i++) await dialog.getByRole('button', { name: 'Increase Total' }).click();
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/37 life/);
-  await expect(seat(page, 'p3').getByTitle('Commander damage from Player 1')).toHaveText('⚔3');
+  await expect(seat(page, 'p3').getByTitle('Commander damage from Blue')).toHaveText('⚔3');
 });
 
 test('undo and new game from the menu', async ({ page }) => {
-  await page.getByRole('button', { name: 'Player 1 lose 1 life' }).click();
+  await page.getByRole('button', { name: 'Blue lose 1 life' }).click();
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: /^Undo/ }).click();
   await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/40 life/);

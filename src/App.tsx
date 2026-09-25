@@ -6,8 +6,8 @@ import { HistoryDialog } from './components/HistoryDialog';
 import { NewGameDialog } from './components/NewGameDialog';
 import { PlayerPanel } from './components/PlayerPanel';
 import { Seat } from './components/Seat';
-import { getLayout, gridTemplate } from './game/layouts';
-import { isEliminated } from './game/reducer';
+import { gridTemplate, LAYOUTS } from './game/layouts';
+import { PLAYER_LOOK } from './game/players';
 import type { PlayerId } from './game/types';
 import { useCommanderDrag } from './hooks/useCommanderDrag';
 import { useRandomPicker } from './hooks/useRandomPicker';
@@ -22,7 +22,7 @@ export default function App() {
   const state = useGameState();
   const dispatch = useGameDispatch();
   const { players, settings, startedAt } = state;
-  const layout = getLayout(settings.layoutId, settings.playerCount);
+  const layout = LAYOUTS[settings.layout];
 
   const [expanded, setExpanded] = useState<PlayerId | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -67,7 +67,7 @@ export default function App() {
         </button>
       )}
 
-      {drag && <DragLine drag={drag} color={byId(drag.fromId)?.color ?? 'white'} />}
+      {drag && <DragLine drag={drag} color={PLAYER_LOOK[drag.fromId].color} />}
 
       {commanderSource && commanderTarget && (
         <CommanderDamageDialog
@@ -83,7 +83,7 @@ export default function App() {
           onNewGame={() => setDialog('newGame')}
           onPickRandom={() => {
             setDialog(null);
-            picker.pick(players.filter((p) => !isEliminated(p)).map((p) => p.id));
+            picker.pick(players.map((p) => p.id));
           }}
           onHistory={() => setDialog('history')}
           onClose={() => setDialog(null)}

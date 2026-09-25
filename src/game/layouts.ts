@@ -15,18 +15,16 @@ export interface Seat {
  * Rotation 0 faces the bottom edge, 90 the left edge, 180 the top edge and
  * 270 the right edge.
  */
-export interface Layout {
-  id: string;
+interface LayoutDef {
   label: string;
-  playerCount: number;
+  playerCount: 2 | 3 | 4;
   rows: number;
   cols: number;
   seats: Seat[];
 }
 
-export const LAYOUTS: Layout[] = [
-  {
-    id: '2-face',
+const LAYOUT_DEFS = {
+  '2-face': {
     label: 'Face to face',
     playerCount: 2,
     rows: 2,
@@ -36,8 +34,7 @@ export const LAYOUTS: Layout[] = [
       { row: 2, col: 1, rotation: 0 },
     ],
   },
-  {
-    id: '2-sides',
+  '2-sides': {
     label: 'Long sides',
     playerCount: 2,
     rows: 1,
@@ -47,8 +44,7 @@ export const LAYOUTS: Layout[] = [
       { row: 1, col: 2, rotation: 270 },
     ],
   },
-  {
-    id: '3-sides-end',
+  '3-sides-end': {
     label: 'Two sides + bottom',
     playerCount: 3,
     rows: 2,
@@ -59,8 +55,7 @@ export const LAYOUTS: Layout[] = [
       { row: 2, col: 1, colSpan: 2, rotation: 0 },
     ],
   },
-  {
-    id: '3-end-sides',
+  '3-end-sides': {
     label: 'Top + two sides',
     playerCount: 3,
     rows: 2,
@@ -71,8 +66,7 @@ export const LAYOUTS: Layout[] = [
       { row: 2, col: 1, rotation: 90 },
     ],
   },
-  {
-    id: '4-sides',
+  '4-sides': {
     label: 'Two per side',
     playerCount: 4,
     rows: 2,
@@ -84,8 +78,7 @@ export const LAYOUTS: Layout[] = [
       { row: 2, col: 1, rotation: 90 },
     ],
   },
-  {
-    id: '4-around',
+  '4-around': {
     label: 'One per edge',
     playerCount: 4,
     rows: 3,
@@ -97,14 +90,27 @@ export const LAYOUTS: Layout[] = [
       { row: 2, col: 1, rotation: 90 },
     ],
   },
-];
+} satisfies Record<string, LayoutDef>;
 
-export function layoutsFor(playerCount: number): Layout[] {
-  return LAYOUTS.filter((l) => l.playerCount === playerCount);
+/** The supported layouts; the layout also determines the number of players. */
+export type LayoutId = keyof typeof LAYOUT_DEFS;
+
+export interface Layout extends LayoutDef {
+  id: LayoutId;
 }
 
-export function getLayout(id: string, playerCount: number): Layout {
-  return LAYOUTS.find((l) => l.id === id && l.playerCount === playerCount) ?? layoutsFor(playerCount)[0];
+export const LAYOUTS: Record<LayoutId, Layout> = Object.fromEntries(
+  Object.entries(LAYOUT_DEFS).map(([id, def]) => [id, { id, ...def }]),
+) as Record<LayoutId, Layout>;
+
+export const PLAYER_COUNTS = [...new Set(Object.values(LAYOUTS).map((l) => l.playerCount))].sort();
+
+export function layoutsFor(playerCount: number): Layout[] {
+  return Object.values(LAYOUTS).filter((l) => l.playerCount === playerCount);
+}
+
+export function isLayoutId(id: unknown): id is LayoutId {
+  return typeof id === 'string' && Object.hasOwn(LAYOUTS, id);
 }
 
 /** How many times larger the expanded player's rows/columns are than the rest. */

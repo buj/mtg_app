@@ -12,7 +12,7 @@ function elapsed(ms: number): string {
 }
 
 export function HistoryDialog({ onClose }: { onClose: () => void }) {
-  const { history, players, startedAt } = useGameState();
+  const { history, startedAt } = useGameState();
   const dispatch = useGameDispatch();
 
   return (
@@ -25,7 +25,7 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
             .map((h, i) => (
               <li key={i}>
                 <time>{elapsed(h.entry.at - startedAt)}</time>
-                {describeEntry(h.entry, players)}
+                {describeEntry(h.entry)}
               </li>
             ))
             .reverse()}

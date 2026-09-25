@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function GameMenu({ onNewGame, onPickRandom, onHistory, onClose }: Props) {
-  const { history, players } = useGameState();
+  const { history } = useGameState();
   const dispatch = useGameDispatch();
   const last = history.at(-1);
 
@@ -22,7 +22,7 @@ export function GameMenu({ onNewGame, onPickRandom, onHistory, onClose }: Props)
         <button onClick={onPickRandom}>Pick random player</button>
         <button disabled={!last} onClick={() => dispatch({ type: 'undo' })}>
           Undo
-          {last && <small>{describeEntry(last.entry, players)}</small>}
+          {last && <small>{describeEntry(last.entry)}</small>}
         </button>
         <button onClick={onHistory}>History</button>
       </div>

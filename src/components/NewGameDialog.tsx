@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { layoutsFor, type Layout } from '../game/layouts';
+import { LAYOUTS, layoutsFor, PLAYER_COUNTS, type Layout } from '../game/layouts';
 import type { GameSettings } from '../game/types';
 import styles from './Dialogs.module.css';
 import { Modal } from './Modal';
 
-const PLAYER_COUNTS = [2, 3, 4];
 const STARTING_LIFE = [20, 30, 40];
 
 interface Props {
@@ -33,11 +32,10 @@ function LayoutPreview({ layout }: { layout: Layout }) {
 }
 
 export function NewGameDialog({ current, onStart, onClose }: Props) {
-  const [playerCount, setPlayerCount] = useState(current.playerCount);
-  const [layoutId, setLayoutId] = useState(current.layoutId);
+  const [layout, setLayout] = useState<Layout>(LAYOUTS[current.layout]);
   const [startingLife, setStartingLife] = useState(current.startingLife);
+  const playerCount = layout.playerCount;
   const layouts = layoutsFor(playerCount);
-  const layout = layouts.find((l) => l.id === layoutId) ?? layouts[0];
 
   return (
     <Modal title="New game" onClose={onClose}>
@@ -45,7 +43,7 @@ export function NewGameDialog({ current, onStart, onClose }: Props) {
         <legend>Players</legend>
         <div className={styles.segmented}>
           {PLAYER_COUNTS.map((n) => (
-            <button key={n} aria-pressed={n === playerCount} onClick={() => setPlayerCount(n)}>
+            <button key={n} aria-pressed={n === playerCount} onClick={() => n !== playerCount && setLayout(layoutsFor(n)[0])}>
               {n}
             </button>
           ))}
@@ -56,7 +54,7 @@ export function NewGameDialog({ current, onStart, onClose }: Props) {
         <legend>Seating</legend>
         <div className={styles.layouts}>
           {layouts.map((l) => (
-            <button key={l.id} className={styles.layoutOption} aria-pressed={l.id === layout.id} onClick={() => setLayoutId(l.id)}>
+            <button key={l.id} className={styles.layoutOption} aria-pressed={l.id === layout.id} onClick={() => setLayout(l)}>
               <LayoutPreview layout={l} />
               {l.label}
             </button>
@@ -75,7 +73,7 @@ export function NewGameDialog({ current, onStart, onClose }: Props) {
         </div>
       </fieldset>
 
-      <button className={styles.primary} onClick={() => onStart({ playerCount, layoutId: layout.id, startingLife })}>
+      <button className={styles.primary} onClick={() => onStart({ layout: layout.id, startingLife })}>
         Start game
       </button>
     </Modal>

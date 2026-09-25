@@ -12,23 +12,11 @@
 .toolbar {
   grid-column: 1 / -1;
   display: flex;
-  gap: 0.5rem;
+  justify-content: flex-end;
   position: sticky;
   top: 0;
   z-index: 1;
   padding-top: 0.25rem;
-}
-
-.nameInput {
-  flex: 1;
-  min-width: 0;
-  padding: 0.4rem 0.6rem;
-  border: 1px solid rgb(255 255 255 / 0.3);
-  border-radius: 0.6rem;
-  background: rgb(0 0 0 / 0.25);
-  color: inherit;
-  font: inherit;
-  user-select: text;
 }
 
 .close {

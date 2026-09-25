@@ -1,4 +1,5 @@
-import { COMMANDER_DAMAGE_LETHAL, COUNTERS } from '../game/counters';
+import { COUNTERS } from '../game/counters';
+import { PLAYER_LOOK } from '../game/players';
 import type { Player } from '../game/types';
 import { useGameDispatch } from '../state/context';
 import styles from './ExpandedControls.module.css';
@@ -17,14 +18,6 @@ export function ExpandedControls({ player, opponents, onClose }: Props) {
   return (
     <div className={styles.controls}>
       <div className={styles.toolbar}>
-        <input
-          className={styles.nameInput}
-          defaultValue={player.name}
-          aria-label="Player name"
-          maxLength={20}
-          onBlur={(e) => dispatch({ type: 'rename', playerId: player.id, name: e.target.value })}
-          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-        />
         <button className={styles.close} onClick={onClose} aria-label="Close player controls">
           ✕
         </button>
@@ -39,7 +32,7 @@ export function ExpandedControls({ player, opponents, onClose }: Props) {
         />
         <button
           className={styles.action}
-          onClick={() => dispatch({ type: 'drainOpponents', playerId: player.id, amount: 1, at: at() })}
+          onClick={() => dispatch({ type: 'impactTremors', playerId: player.id, amount: 1, at: at() })}
         >
           Each opponent loses 1
         </button>
@@ -53,7 +46,6 @@ export function ExpandedControls({ player, opponents, onClose }: Props) {
             label={`${c.symbol} ${c.label}`}
             value={player.counters[c.id]}
             step={c.step}
-            danger={c.lethal !== undefined && player.counters[c.id] >= c.lethal}
             onChange={(delta) =>
               dispatch({ type: 'changeCounter', playerId: player.id, counter: c.id, delta, at: at() })
             }
@@ -64,18 +56,18 @@ export function ExpandedControls({ player, opponents, onClose }: Props) {
       <section className={styles.section}>
         <h3>Commander damage taken</h3>
         {opponents.map((o) => {
-          const dealt = player.commanderDamage[o.id] ?? 0;
+          const look = PLAYER_LOOK[o.id];
           return (
             <Stepper
               key={o.id}
               label={
                 <span className={styles.opponent}>
-                  <span className={styles.swatch} style={{ background: o.color }} />
-                  {o.name}
+                  <span className={styles.swatch} style={{ background: look.color }} />
+                  {look.label}
                 </span>
               }
-              value={dealt}
-              danger={dealt >= COMMANDER_DAMAGE_LETHAL}
+              ariaLabel={`commander damage from ${look.label}`}
+              value={player.commanderDamage[o.id] ?? 0}
               onChange={(delta) =>
                 dispatch({ type: 'commanderDamage', sourceId: o.id, targetId: player.id, delta, at: at() })
               }

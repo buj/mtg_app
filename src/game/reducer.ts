@@ -1,8 +1,7 @@
-import { COMMANDER_DAMAGE_LETHAL, COUNTERS } from './counters';
-import { getLayout } from './layouts';
-import type { CounterId, GameAction, GameSettings, GameState, LogEntry, Player } from './types';
-
-export const PLAYER_COLORS = ['#2f6fdf', '#d9423b', '#2e9d58', '#9150d6'];
+import { COUNTERS } from './counters';
+import { LAYOUTS } from './layouts';
+import { PLAYER_IDS } from './players';
+import type { CounterId, GameAction, GameSettings, GameState, LogEntry, Player, PlayerId } from './types';
 
 /** Changes of the same kind within this window merge into one log entry / undo step. */
 export const COALESCE_MS = 3000;
@@ -11,8 +10,7 @@ export const COALESCE_MS = 3000;
 export const MAX_HISTORY = 300;
 
 export const DEFAULT_SETTINGS: GameSettings = {
-  playerCount: 4,
-  layoutId: '4-sides',
+  layout: '4-sides',
   startingLife: 40,
 };
 
@@ -20,23 +18,11 @@ function emptyCounters(): Record<CounterId, number> {
   return Object.fromEntries(COUNTERS.map((c) => [c.id, 0])) as Record<CounterId, number>;
 }
 
-export function createGame(settings: GameSettings, at: number, previous: Player[] = []): GameState {
-  const layout = getLayout(settings.layoutId, settings.playerCount);
-  const players = Array.from({ length: settings.playerCount }, (_, i): Player => ({
-    id: `p${i + 1}`,
-    name: previous[i]?.name ?? `Player ${i + 1}`,
-    color: PLAYER_COLORS[i],
-    life: settings.startingLife,
-    counters: emptyCounters(),
-    commanderDamage: {},
-  }));
-  return { settings: { ...settings, layoutId: layout.id }, players, history: [], startedAt: at };
-}
-
-export function isEliminated(player: Player): boolean {
-  if (player.life <= 0) return true;
-  if (COUNTERS.some((c) => c.lethal !== undefined && player.counters[c.id] >= c.lethal)) return true;
-  return Object.values(player.commanderDamage).some((d) => d >= COMMANDER_DAMAGE_LETHAL);
+export function createGame(settings: GameSettings, at: number): GameState {
+  const players = PLAYER_IDS.slice(0, LAYOUTS[settings.layout].playerCount).map(
+    (id): Player => ({ id, life: settings.startingLife, counters: emptyCounters(), commanderDamage: {} }),
+  );
+  return { settings, players, history: [], startedAt: at };
 }
 
 function sameStream(a: LogEntry, b: LogEntry): boolean {
@@ -61,14 +47,14 @@ function commit(state: GameState, players: Player[], entry: LogEntry): GameState
   return { ...state, players, history };
 }
 
-function updatePlayer(players: Player[], id: string, update: (p: Player) => Player): Player[] {
+function updatePlayer(players: Player[], id: PlayerId, update: (p: Player) => Player): Player[] {
   return players.map((p) => (p.id === id ? update(p) : p));
 }
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'newGame':
-      return createGame(action.settings, action.at, state.players);
+      return createGame(action.settings, action.at);
 
     case 'changeLife': {
       const player = state.players.find((p) => p.id === action.playerId);
@@ -121,26 +107,21 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       });
     }
 
-    case 'drainOpponents': {
+    case 'impactTremors': {
       if (action.amount === 0 || !state.players.some((p) => p.id === action.playerId)) return state;
-      const players = state.players.map((p) =>
-        p.id === action.playerId || isEliminated(p) ? p : { ...p, life: p.life - action.amount },
-      );
-      return commit(state, players, { kind: 'drain', at: action.at, playerId: action.playerId, delta: -action.amount });
-    }
-
-    case 'rename': {
-      const name = action.name.trim();
-      if (!name) return state;
-      return { ...state, players: updatePlayer(state.players, action.playerId, (p) => ({ ...p, name })) };
+      const players = state.players.map((p) => (p.id === action.playerId ? p : { ...p, life: p.life - action.amount }));
+      return commit(state, players, {
+        kind: 'impactTremors',
+        at: action.at,
+        playerId: action.playerId,
+        delta: -action.amount,
+      });
     }
 
     case 'undo': {
       const last = state.history.at(-1);
       if (!last) return state;
-      // Keep names as they are now: renaming isn't an undoable step.
-      const players = last.before.map((p) => ({ ...p, name: state.players.find((c) => c.id === p.id)?.name ?? p.name }));
-      return { ...state, players, history: state.history.slice(0, -1) };
+      return { ...state, players: last.before, history: state.history.slice(0, -1) };
     }
   }
 }

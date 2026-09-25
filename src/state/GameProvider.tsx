@@ -1,14 +1,16 @@
 import { useEffect, useReducer, type ReactNode } from 'react';
+import { isLayoutId } from '../game/layouts';
 import { createGame, DEFAULT_SETTINGS, gameReducer } from '../game/reducer';
 import type { GameState } from '../game/types';
 import { GameDispatchContext, GameStateContext } from './context';
 
-const STORAGE_KEY = 'mtg-life/game/v1';
+const STORAGE_KEY = 'mtg-life/game/v2';
 
 function load(): GameState {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return JSON.parse(saved) as GameState;
+    const game = saved && (JSON.parse(saved) as GameState);
+    if (game && isLayoutId(game.settings?.layout)) return game;
   } catch {
     // Unavailable or corrupt storage: start fresh.
   }

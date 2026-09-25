@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import type { PlayerId } from '../game/types';
+import { PLAYER_IDS, type PlayerId } from '../game/players';
 
 /** Movement (px) before a press counts as a drag rather than a tap. */
 const DRAG_THRESHOLD = 12;
@@ -13,8 +13,8 @@ export interface DragState {
 
 /** The player whose section is under a screen point (sections carry data-player-id). */
 function playerAt(x: number, y: number): PlayerId | null {
-  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-player-id]');
-  return el?.dataset.playerId ?? null;
+  const id = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-player-id]')?.dataset.playerId;
+  return PLAYER_IDS.find((p) => p === id) ?? null;
 }
 
 /**

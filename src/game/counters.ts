@@ -7,12 +7,10 @@ export interface CounterDef {
   symbol: string;
   /** How much one tap changes the counter. */
   step: number;
-  /** Reaching this value eliminates the player. */
-  lethal?: number;
 }
 
 export const COUNTERS: CounterDef[] = [
-  { id: 'poison', label: 'Poison', symbol: '☣', step: 1, lethal: 10 },
+  { id: 'poison', label: 'Poison', symbol: '☣', step: 1 },
   { id: 'tax', label: 'Cmdr tax', symbol: '⧗', step: 2 },
   { id: 'energy', label: 'Energy', symbol: '⚡', step: 1 },
   { id: 'experience', label: 'Experience', symbol: '✦', step: 1 },
@@ -23,5 +21,3 @@ export const COUNTER_BY_ID = Object.fromEntries(COUNTERS.map((c) => [c.id, c])) 
   CounterId,
   CounterDef
 >;
-
-export const COMMANDER_DAMAGE_LETHAL = 21;

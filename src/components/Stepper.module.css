@@ -30,10 +30,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.danger {
-  color: var(--danger);
-}
-
 .large {
   grid-template-columns: 3.5rem 1fr 3.5rem;
 }

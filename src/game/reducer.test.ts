@@ -1,28 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { COALESCE_MS, createGame, gameReducer, isEliminated } from './reducer';
-import type { GameAction, GameState } from './types';
+import { COALESCE_MS, createGame, gameReducer } from './reducer';
+import type { GameAction, GameSettings, GameState } from './types';
 
-const start = () => createGame({ playerCount: 4, layoutId: '4-sides', startingLife: 40 }, 0);
+const start = () => createGame({ layout: '4-sides', startingLife: 40 }, 0);
 const run = (state: GameState, ...actions: GameAction[]) => actions.reduce(gameReducer, state);
 const life = (s: GameState) => s.players.map((p) => p.life);
 
 describe('createGame', () => {
-  it('creates players with starting life', () => {
-    const s = start();
-    expect(life(s)).toEqual([40, 40, 40, 40]);
-    expect(s.players.map((p) => p.name)).toEqual(['Player 1', 'Player 2', 'Player 3', 'Player 4']);
-  });
-
-  it('keeps names from the previous game', () => {
-    let s = run(start(), { type: 'rename', playerId: 'p2', name: 'Alice' });
-    s = run(s, { type: 'newGame', settings: { playerCount: 3, layoutId: '3-sides-end', startingLife: 30 }, at: 5 });
-    expect(s.players.map((p) => p.name)).toEqual(['Player 1', 'Alice', 'Player 3']);
+  it('creates one player per seat of the layout, with starting life', () => {
+    expect(start().players.map((p) => p.id)).toEqual(['p1', 'p2', 'p3', 'p4']);
+    expect(life(start())).toEqual([40, 40, 40, 40]);
+    const s = createGame({ layout: '3-end-sides', startingLife: 30 }, 0);
     expect(life(s)).toEqual([30, 30, 30]);
   });
 
-  it('falls back to a valid layout for the player count', () => {
-    const s = createGame({ playerCount: 2, layoutId: '4-sides', startingLife: 20 }, 0);
-    expect(s.settings.layoutId).toBe('2-face');
+  it('only accepts supported layouts', () => {
+    // @ts-expect-error: layouts are a closed set, checked by the compiler.
+    const unsupported: GameSettings = { layout: '5-ring', startingLife: 40 };
+    expect(unsupported).toBeDefined();
+  });
+
+  it('starts over on a new game', () => {
+    let s = run(start(), { type: 'changeLife', playerId: 'p1', delta: -5, at: 0 });
+    s = run(s, { type: 'newGame', settings: { layout: '2-face', startingLife: 20 }, at: 5 });
+    expect(life(s)).toEqual([20, 20]);
+    expect(s.history).toHaveLength(0);
   });
 });
 
@@ -30,7 +32,6 @@ describe('life', () => {
   it('changes life and allows going below zero', () => {
     const s = run(start(), { type: 'changeLife', playerId: 'p1', delta: -45, at: 0 });
     expect(s.players[0].life).toBe(-5);
-    expect(isEliminated(s.players[0])).toBe(true);
   });
 
   it('merges quick taps into one history step', () => {
@@ -61,11 +62,6 @@ describe('counters', () => {
     expect(s.players[0].counters.energy).toBe(0);
     expect(s.history).toHaveLength(0);
   });
-
-  it('eliminates at 10 poison', () => {
-    const s = run(start(), { type: 'changeCounter', playerId: 'p1', counter: 'poison', delta: 10, at: 0 });
-    expect(isEliminated(s.players[0])).toBe(true);
-  });
 });
 
 describe('commander damage', () => {
@@ -89,35 +85,30 @@ describe('commander damage', () => {
     expect(s.players[1].life).toBe(40);
   });
 
-  it('eliminates at 21 from one commander', () => {
-    const s = run(start(), { type: 'commanderDamage', sourceId: 'p1', targetId: 'p2', delta: 21, at: 0 });
-    expect(isEliminated(s.players[1])).toBe(true);
-  });
-
   it('ignores damage to yourself', () => {
     const s = run(start(), { type: 'commanderDamage', sourceId: 'p1', targetId: 'p1', delta: 3, at: 0 });
     expect(s).toEqual(start());
   });
 });
 
-describe('drainOpponents', () => {
-  it('reduces every living opponent', () => {
+describe('impactTremors', () => {
+  it('reduces every opponent, including ones at 0 or below, but not the player', () => {
     let s = run(start(), { type: 'changeLife', playerId: 'p4', delta: -40, at: 0 });
-    s = run(s, { type: 'drainOpponents', playerId: 'p1', amount: 1, at: 10_000 });
-    expect(life(s)).toEqual([40, 39, 39, 0]);
+    s = run(s, { type: 'impactTremors', playerId: 'p1', amount: 1, at: 10_000 });
+    expect(life(s)).toEqual([40, 39, 39, -1]);
+    expect(s.history.at(-1)?.entry).toMatchObject({ kind: 'impactTremors', playerId: 'p1', delta: -1 });
   });
 });
 
 describe('undo', () => {
-  it('reverts the last step, keeping current names', () => {
+  it('reverts one step at a time', () => {
     let s = run(
       start(),
       { type: 'changeLife', playerId: 'p1', delta: -2, at: 0 },
       { type: 'commanderDamage', sourceId: 'p2', targetId: 'p1', delta: 4, at: 10 },
-      { type: 'rename', playerId: 'p1', name: 'Bob' },
     );
     s = run(s, { type: 'undo' });
-    expect(s.players[0]).toMatchObject({ life: 38, commanderDamage: {}, name: 'Bob' });
+    expect(s.players[0]).toMatchObject({ life: 38, commanderDamage: {} });
     s = run(s, { type: 'undo' }, { type: 'undo' });
     expect(life(s)).toEqual([40, 40, 40, 40]);
     expect(s.history).toHaveLength(0);

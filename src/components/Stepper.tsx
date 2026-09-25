@@ -7,22 +7,22 @@ interface Props {
   value: ReactNode;
   onChange: (delta: number) => void;
   step?: number;
-  /** Highlight the value, e.g. when it has reached a lethal amount. */
-  danger?: boolean;
+  /** What the buttons change, for screen readers; defaults to a text `label`. */
+  ariaLabel?: string;
   large?: boolean;
 }
 
-export function Stepper({ label, value, onChange, step = 1, danger, large }: Props) {
+export function Stepper({ label, ariaLabel, value, onChange, step = 1, large }: Props) {
   const minus = useRepeatPress((n) => onChange(-n), step, step * 5);
   const plus = useRepeatPress(onChange, step, step * 5);
-  const name = typeof label === 'string' ? label : 'value';
+  const name = ariaLabel ?? (typeof label === 'string' ? label : 'value');
   return (
     <div className={`${styles.row} ${large ? styles.large : ''}`}>
       <span className={styles.label}>{label}</span>
       <button className={styles.btn} aria-label={`Decrease ${name}`} {...minus}>
         −
       </button>
-      <output className={`${styles.value} ${danger ? styles.danger : ''}`}>{value}</output>
+      <output className={styles.value}>{value}</output>
       <button className={styles.btn} aria-label={`Increase ${name}`} {...plus}>
         +
       </button>

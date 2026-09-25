@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { COUNTERS } from '../game/counters';
 import { signed } from '../game/log';
-import { isEliminated } from '../game/reducer';
+import { PLAYER_LOOK } from '../game/players';
 import type { Player } from '../game/types';
 import { useRepeatPress } from '../hooks/useRepeatPress';
 import { useGameDispatch } from '../state/context';
@@ -52,7 +52,7 @@ export function PlayerPanel(props: Props) {
   const minus = useRepeatPress((n) => changeLife(-n), 1);
   const plus = useRepeatPress(changeLife, 1);
   const delta = useRecentDelta(player.life);
-  const dead = isEliminated(player);
+  const look = PLAYER_LOOK[player.id];
 
   const badges = [
     ...COUNTERS.filter((c) => player.counters[c.id] > 0).map((c) => ({
@@ -66,15 +66,14 @@ export function PlayerPanel(props: Props) {
       .map((o) => ({
         key: o.id,
         text: `⚔${player.commanderDamage[o.id]}`,
-        title: `Commander damage from ${o.name}`,
-        color: o.color,
+        title: `Commander damage from ${PLAYER_LOOK[o.id].label}`,
+        color: PLAYER_LOOK[o.id].color,
       })),
   ];
 
   const classes = [
     styles.panel,
     styles[mode],
-    dead && styles.dead,
     props.isDropTarget && styles.dropTarget,
     props.isDragSource && styles.dragSource,
     props.isHighlighted && styles.highlighted,
@@ -87,11 +86,10 @@ export function PlayerPanel(props: Props) {
       className={styles.center}
       role="button"
       tabIndex={0}
-      aria-label={`${player.name}: ${player.life} life. Tap for more, drag to another player for commander damage.`}
+      aria-label={`${look.label}: ${player.life} life. Tap for more, drag to another player for commander damage.`}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onToggleExpand()}
       {...dragHandlers}
     >
-      <span className={styles.name}>{player.name}</span>
       <span className={styles.life}>{player.life}</span>
       {badges.length > 0 && (
         <span className={styles.badges}>
@@ -102,22 +100,21 @@ export function PlayerPanel(props: Props) {
           ))}
         </span>
       )}
-      {dead && <span className={styles.skull}>☠</span>}
       {props.isChosen && <span className={styles.chosen}>Goes first!</span>}
     </div>
   );
 
   return (
-    <div className={classes} style={{ '--player-color': player.color } as CSSProperties}>
+    <div className={classes} style={{ '--player-color': look.color } as CSSProperties}>
       {mode === 'normal' && (
-        <button className={`${styles.side} ${styles.minus}`} aria-label={`${player.name} lose 1 life`} {...minus}>
+        <button className={`${styles.side} ${styles.minus}`} aria-label={`${look.label} lose 1 life`} {...minus}>
           −
         </button>
       )}
       {mode !== 'expanded' && lifeBlock}
       {delta !== 0 && mode !== 'expanded' && <span className={styles.delta}>{signed(delta)}</span>}
       {mode === 'normal' && (
-        <button className={`${styles.side} ${styles.plus}`} aria-label={`${player.name} gain 1 life`} {...plus}>
+        <button className={`${styles.side} ${styles.plus}`} aria-label={`${look.label} gain 1 life`} {...plus}>
           +
         </button>
       )}

@@ -25,7 +25,16 @@ export function CommanderDamageDialog({ source, target, rotation, onClose }: Pro
   const [startTotal] = useState(total);
 
   return (
-    <Modal title="Commander damage" onClose={onClose} rotation={rotation}>
+    <Modal
+      title="Commander damage"
+      onClose={onClose}
+      rotation={rotation}
+      footer={
+        <button className={styles.primary} onClick={onClose}>
+          Done
+        </button>
+      }
+    >
       <p className={styles.matchup}>
         <span className={styles.chip} style={{ background: from.color }}>
           {from.label}
@@ -50,9 +59,6 @@ export function CommanderDamageDialog({ source, target, rotation, onClose }: Pro
       <p className={styles.muted}>
         {to.label} is at {target.life} life
       </p>
-      <button className={styles.primary} onClick={onClose}>
-        Done
-      </button>
     </Modal>
   );
 }

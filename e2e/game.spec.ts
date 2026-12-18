@@ -133,6 +133,10 @@ test('undo from the button next to the menu, and new game from the menu', async 
 
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'New game…' }).click();
+  // The whole dialog fits on the screen: nothing to scroll, and the action is in view.
+  const newGame = page.getByRole('dialog', { name: 'New game' });
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeInViewport({ ratio: 1 });
+  expect(await newGame.getByTestId('modal-body').evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
   await page.getByRole('button', { name: '3', exact: true }).click();
   await page.getByRole('button', { name: '30', exact: true }).click();
   await page.getByRole('button', { name: 'Start game' }).click();

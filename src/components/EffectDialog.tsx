@@ -41,7 +41,17 @@ export function EffectDialog({ initial, rotation, onClose }: Props) {
   };
 
   return (
-    <Modal title="Affect players" onClose={onClose} rotation={rotation}>
+    <Modal
+      title="Affect players"
+      onClose={onClose}
+      rotation={rotation}
+      footer={
+        <button className={styles.primary} disabled={targets.length === 0 || delta === 0} onClick={apply}>
+          Apply {signed(delta)} {effect.label.toLowerCase()} to {targets.length}{' '}
+          {targets.length === 1 ? 'player' : 'players'}
+        </button>
+      }
+    >
       <fieldset className={styles.field}>
         <legend>Players</legend>
         <div className={styles.chips}>
@@ -78,11 +88,6 @@ export function EffectDialog({ initial, rotation, onClose }: Props) {
         step={effect.step}
         onChange={(d) => setDelta((x) => x + d)}
       />
-
-      <button className={styles.primary} disabled={targets.length === 0 || delta === 0} onClick={apply}>
-        Apply {signed(delta)} {effect.label.toLowerCase()} to {targets.length}{' '}
-        {targets.length === 1 ? 'player' : 'players'}
-      </button>
     </Modal>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import type { Rotation } from '../game/layouts';
+import { isSideways, type Rotation } from '../game/layouts';
 import styles from './Modal.module.css';
 
 interface Props {
@@ -7,10 +7,12 @@ interface Props {
   onClose: () => void;
   /** Turns the dialog to face a particular player. */
   rotation?: Rotation;
+  /** The main action(s); stays visible while the rest of the dialog scrolls. */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
-export function Modal({ title, onClose, rotation = 0, children }: Props) {
+export function Modal({ title, onClose, rotation = 0, footer, children }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -20,7 +22,7 @@ export function Modal({ title, onClose, rotation = 0, children }: Props) {
   return (
     <div className={styles.backdrop} onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
-        className={styles.dialog}
+        className={`${styles.dialog} ${isSideways(rotation) ? styles.sideways : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -32,7 +34,8 @@ export function Modal({ title, onClose, rotation = 0, children }: Props) {
             ✕
           </button>
         </header>
-        {children}
+        <div className={styles.body} data-testid="modal-body">{children}</div>
+        {footer && <footer className={styles.footer}>{footer}</footer>}
       </div>
     </div>
   );

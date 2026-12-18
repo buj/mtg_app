@@ -38,7 +38,15 @@ export function NewGameDialog({ current, onStart, onClose }: Props) {
   const layouts = layoutsFor(playerCount);
 
   return (
-    <Modal title="New game" onClose={onClose}>
+    <Modal
+      title="New game"
+      onClose={onClose}
+      footer={
+        <button className={styles.primary} onClick={() => onStart({ layout: layout.id, startingLife })}>
+          Start game
+        </button>
+      }
+    >
       <fieldset className={styles.field}>
         <legend>Players</legend>
         <div className={styles.segmented}>
@@ -73,9 +81,6 @@ export function NewGameDialog({ current, onStart, onClose }: Props) {
         </div>
       </fieldset>
 
-      <button className={styles.primary} onClick={() => onStart({ layout: layout.id, startingLife })}>
-        Start game
-      </button>
     </Modal>
   );
 }

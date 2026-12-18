@@ -10,13 +10,30 @@
 
 .dialog {
   width: min(24rem, 90vmin);
-  max-height: 90vmin;
-  overflow: auto;
+  /* Upright dialogs may use most of the screen height; sideways ones (turned to
+     face a player) are only as tall as the screen is wide. */
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
   padding: 1rem;
   border-radius: 1rem;
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.5);
+}
+
+.dialog.sideways {
+  max-height: 90dvw;
+}
+
+/* Only the body scrolls, so the header and the footer action stay in view. */
+.body {
+  min-height: 0;
+  overflow: auto;
+}
+
+.footer {
+  padding-top: 1rem;
 }
 
 .header {

@@ -16,7 +16,15 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
   const dispatch = useGameDispatch();
 
   return (
-    <Modal title="History" onClose={onClose}>
+    <Modal
+      title="History"
+      onClose={onClose}
+      footer={
+        <button className={styles.primary} disabled={history.length === 0} onClick={() => dispatch({ type: 'undo' })}>
+          Undo last
+        </button>
+      }
+    >
       {history.length === 0 ? (
         <p className={styles.muted}>Nothing has happened yet.</p>
       ) : (
@@ -31,9 +39,6 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
             .reverse()}
         </ol>
       )}
-      <button className={styles.primary} disabled={history.length === 0} onClick={() => dispatch({ type: 'undo' })}>
-        Undo last
-      </button>
     </Modal>
   );
 }

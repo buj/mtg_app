@@ -47,6 +47,12 @@ async function finger(page: Page) {
       }),
     up: async () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
     cancel: async () => cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }),
+    /** Move fingers; each is named by the id it had in `down` (its position in that call). */
+    move: async (...ats: { x: number; y: number; id: number }[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: ats }),
+    /** Lift just these fingers, leaving the others down. */
+    lift: async (...ats: { x: number; y: number; id: number }[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: ats }),
   };
 }
 
@@ -65,6 +71,31 @@ test.describe('a held +/- button', () => {
     expect(after).not.toMatch(/^Blue: (40|39) life/); // it repeated, not just one tap
     await page.waitForTimeout(1200);
     expect(await lifeLabel(page, 'p1')).toBe(after); // and stopped on release
+  });
+
+  test('stays pressed while the finger drifts, as fingers do', async ({ page }) => {
+    const f = await finger(page);
+    const minus = page.getByRole('button', { name: 'Blue lose 1 life' });
+    const start = await f.centre(minus);
+    await f.down(start);
+    // Drift well beyond a tap's wobble but still on the button, in small steps like a real finger.
+    for (let i = 1; i <= 8; i++) {
+      await f.move({ x: start.x, y: start.y + i * 5, id: 0 });
+      await page.waitForTimeout(20);
+    }
+    await page.waitForTimeout(1000);
+    await expect(minus).toHaveAttribute('data-pressed', ''); // not cancelled by the browser
+    await f.up();
+    await expect(minus).not.toHaveAttribute('data-pressed');
+    expect(await lifeLabel(page, 'p1')).not.toMatch(/^Blue: (40|39) life/); // and it repeated
+  });
+
+  test('every press element keeps the browser from taking the touch over', async ({ page }) => {
+    await expect(page.getByRole('button', { name: 'Blue lose 1 life' })).toHaveCSS('touch-action', 'none');
+    await expect(page.getByRole('button', { name: 'Green gain 1 life' })).toHaveCSS('touch-action', 'none');
+    await expect(lifeOf(page, 'p1')).toHaveCSS('touch-action', 'none');
+    await lifeOf(page, 'p1').click();
+    await expect(page.getByRole('button', { name: 'Increase ☣ Poison' })).toHaveCSS('touch-action', 'none');
   });
 
   test('stops when its button is removed mid-press', async ({ page }) => {
@@ -184,6 +215,43 @@ test.describe('multi-touch with the +/- buttons', () => {
     await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/40 life/);
     await f.up();
     await expect(page.getByRole('dialog', { name: 'Affect players' })).toBeVisible();
+    await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/40 life/);
+  });
+
+  test('a +/- finger can drift in a multi-touch without losing it, even when it is the last one down', async ({ page }) => {
+    const f = await finger(page);
+    const redTotal = await f.centre(lifeOf(page, 'p2'));
+    const greenPlus = await f.centre(page.getByRole('button', { name: 'Green gain 1 life' }));
+    await f.down(redTotal, greenPlus);
+    await f.lift({ ...redTotal, id: 0 }); // the life-total finger lifts first
+    for (let i = 1; i <= 8; i++) {
+      await f.move({ x: greenPlus.x, y: greenPlus.y + i * 5, id: 1 }); // the button finger drifts
+      await page.waitForTimeout(20);
+    }
+    await f.lift({ x: greenPlus.x, y: greenPlus.y + 40, id: 1 });
+    const dialog = page.getByRole('dialog', { name: 'Affect players' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Red', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog.getByRole('button', { name: 'Green', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/40 life/); // the button did nothing itself
+  });
+
+  test('fingers that are all on +/- buttons can move (like a pinch) without losing the multi-touch', async ({ page }) => {
+    const f = await finger(page);
+    const redPlus = await f.centre(page.getByRole('button', { name: 'Red gain 1 life' }));
+    const greenMinus = await f.centre(page.getByRole('button', { name: 'Green lose 1 life' }));
+    await f.down(redPlus, greenMinus);
+    for (let i = 1; i <= 8; i++) {
+      // Spread the two fingers apart, staying on their buttons.
+      await f.move({ x: redPlus.x, y: redPlus.y - i * 4, id: 0 }, { x: greenMinus.x, y: greenMinus.y + i * 4, id: 1 });
+      await page.waitForTimeout(20);
+    }
+    await f.lift({ x: redPlus.x, y: redPlus.y - 32, id: 0 }, { x: greenMinus.x, y: greenMinus.y + 32, id: 1 });
+    const dialog = page.getByRole('dialog', { name: 'Affect players' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Red', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog.getByRole('button', { name: 'Green', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(lifeOf(page, 'p2')).toHaveAccessibleName(/40 life/);
     await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/40 life/);
   });
 

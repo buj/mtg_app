@@ -80,6 +80,10 @@ export class PressRegistry {
   ): void {
     const { pointerId } = pointer;
     if (this.entries.has(pointerId)) return;
+    if (import.meta.env.DEV && getComputedStyle(element).touchAction !== 'none') {
+      // Otherwise the browser may take a moving touch over (to scroll or zoom) and cancel the press.
+      console.warn('A press element needs `touch-action: none`:', element);
+    }
     const origin = { x: pointer.clientX, y: pointer.clientY };
     const touch: Touch = { pointerId, playerId, origin, x: origin.x, y: origin.y };
     const entry: Entry = { touch, client, absorbed: false, release: () => {} };

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { PlayerId } from '../game/players';
 import { usePressRegistry } from '../state/pressContext';
+import styles from './RepeatButton.module.css';
 
 const HOLD_DELAY_MS = 500;
 const REPEAT_MS = 500;
@@ -92,7 +93,7 @@ export function RepeatButton({ onStep, step, holdStep = step * 10, player, class
 
   return (
     <button
-      className={className}
+      className={className ? `${styles.repeatButton} ${className}` : styles.repeatButton}
       data-pressed={press ? '' : undefined}
       onPointerDown={start}
       onContextMenu={(e) => e.preventDefault()}

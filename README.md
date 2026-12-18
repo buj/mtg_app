@@ -6,8 +6,9 @@ progressive web app (PWA): install it to your home screen and it works offline.
 ## Using it
 
 - **Life:** tap the − / + side of a player's section. Hold to change by 10.
-- **Type a life total:** hold a player's life total (about half a second). A window
-  opens (turned to face them) to type the exact total, for big jumps.
+- **Type a life total:** hold a player's life total (about half a second). A number
+  pad opens (turned to face them, since the device's own keyboard can't be turned) to
+  type the exact total, for big jumps.
 - **Counters:** tap a player's life total. Their section expands (the others
   shrink) and shows their counters (poison, commander tax, energy, experience, rad).
 - **Commander damage:** drag from the attacking player's life total to the defending

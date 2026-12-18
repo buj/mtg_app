@@ -141,8 +141,8 @@ test.describe('a held +/- button', () => {
 });
 
 test.describe('typing in a life total', () => {
-  const holdOnLifeTotal = async (page: Page) => {
-    const box = (await lifeOf(page, 'p1').boundingBox())!;
+  const holdOnLifeTotal = async (page: Page, id = 'p1') => {
+    const box = (await lifeOf(page, id).boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     const dialog = page.getByRole('dialog', { name: 'Set life total' });
@@ -150,12 +150,18 @@ test.describe('typing in a life total', () => {
     await page.mouse.up();
     return dialog;
   };
+  const typeOnPad = async (dialog: Locator, digits: string) => {
+    for (const d of digits) await dialog.getByRole('button', { name: d, exact: true }).click();
+  };
 
-  test('holding a life total opens a window to type a (big) total', async ({ page }) => {
+  test('holding a life total opens a number pad to type a (big) total', async ({ page }) => {
     const dialog = await holdOnLifeTotal(page);
     // Holding is not a tap: the panel did not expand.
     await expect(page.getByRole('button', { name: 'Close player controls' })).toHaveCount(0);
-    await dialog.getByLabel('Life total').fill('1234567');
+    // It starts on the current total, which the first digit replaces.
+    await expect(dialog.getByLabel('Life total')).toHaveText('40');
+    await typeOnPad(dialog, '1234567');
+    await expect(dialog.getByLabel('Life total')).toHaveText('1234567');
     await dialog.getByRole('button', { name: /^Set Blue to 1234567/ }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/1234567 life/);
@@ -170,18 +176,50 @@ test.describe('typing in a life total', () => {
     expect(digits!.y + digits!.height).toBeLessThanOrEqual(area!.y + area!.height + 1);
   });
 
-  test('can type a negative total, and rejects things that are not numbers', async ({ page }) => {
+  test('can type a negative total, correct mistakes, and cannot set an empty one', async ({ page }) => {
     const dialog = await holdOnLifeTotal(page);
-    const input = dialog.getByLabel('Life total');
-    await input.fill('abc');
-    await expect(dialog.getByRole('button', { name: /^Set Blue/ })).toBeDisabled();
-    await input.fill('5');
+    const display = dialog.getByLabel('Life total');
+    const set = dialog.getByRole('button', { name: /^Set Blue/ });
+    await dialog.getByRole('button', { name: 'Backspace' }).click(); // clears the current total first
+    await expect(display).toHaveText('—');
+    await expect(set).toBeDisabled();
+    await typeOnPad(dialog, '57');
+    await dialog.getByRole('button', { name: 'Backspace' }).click();
+    await typeOnPad(dialog, '0');
     await dialog.getByRole('button', { name: 'Change sign' }).click();
-    await expect(input).toHaveValue('-5');
-    await input.press('Enter');
-    await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/-5 life/);
+    await expect(display).toHaveText('-50');
+    await set.click();
+    await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/-50 life/);
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/40 life/);
+  });
+
+  test('a physical keyboard works too', async ({ page }) => {
+    const dialog = await holdOnLifeTotal(page);
+    await page.keyboard.type('250');
+    await expect(dialog.getByLabel('Life total')).toHaveText('250');
+    await page.keyboard.press('Enter');
+    await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/250 life/);
+  });
+
+  test('the pad faces the player, with the dialog', async ({ page }) => {
+    // Blue sits on the left, so its dialog (and the pad inside it) is turned a quarter turn.
+    const dialog = await holdOnLifeTotal(page, 'p1');
+    const pad = dialog.getByRole('button', { name: '1', exact: true });
+    const d = (await dialog.boundingBox())!;
+    const k = (await pad.boundingBox())!;
+    expect(d.width).toBeLessThan(d.height); // turned: taller than wide, on a portrait phone
+    expect(k.x + k.width).toBeLessThanOrEqual(d.x + d.width + 1); // and the keys are inside it
+  });
+
+  test.describe('on a narrow phone', () => {
+    test.use({ viewport: { width: 360, height: 700 } });
+
+    test('the turned pad fits without scrolling, with its action in view', async ({ page }) => {
+      const dialog = await holdOnLifeTotal(page, 'p1');
+      await expect(dialog.getByRole('button', { name: /^Set Blue/ })).toBeInViewport({ ratio: 1 });
+      expect(await dialog.getByTestId('modal-body').evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+    });
   });
 });
 

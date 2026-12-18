@@ -183,30 +183,49 @@
   color: #111;
 }
 
+/* The number pad for typing a life total. Compact: a sideways dialog can only be
+   as tall as the phone is wide. */
 .lifeEntry {
-  display: flex;
-  gap: 0.5rem;
+  display: grid;
+  gap: 0.4rem;
+  outline: none;
 }
 
-.lifeInput {
-  flex: 1;
+.lifeRow {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.4rem;
+}
+
+.lifeDisplay {
+  display: flex;
+  align-items: center;
   min-width: 0;
-  padding: 0.6rem 0.8rem;
-  border: 2px solid var(--surface-2);
+  padding: 0 0.8rem;
+  border: 2px solid var(--accent);
   border-radius: 0.7rem;
   background: var(--bg);
-  color: inherit;
-  font: inherit;
   font-size: 1.8rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  user-select: text;
 }
 
-.signToggle {
-  width: 3.5rem;
-  border-radius: 0.7rem;
+/* Still showing the current total, which the first digit replaces. */
+.lifeDisplay[data-fresh] {
+  opacity: 0.7;
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.4rem;
+}
+
+.padKey {
+  height: 2.75rem;
+  min-width: 2.75rem;
+  border-radius: 0.6rem;
   background: var(--surface-2);
-  font-size: 1.5rem;
+  font-size: 1.3rem;
   font-weight: 700;
 }

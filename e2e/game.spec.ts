@@ -415,11 +415,12 @@ test('undo from the button next to the menu, and new game from the menu', async 
   await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/30 life/);
 });
 
-test('picks a random first player and shows the result at once', async ({ page }) => {
+test('a random pick highlights one player at once, without saying what it is for', async ({ page }) => {
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Pick random player' }).click();
-  // No animation to wait for: exactly one player is marked straight away.
-  await expect(page.getByText('Goes first!')).toHaveCount(1, { timeout: 500 });
-  // And the mark goes away by itself.
-  await expect(page.getByText('Goes first!')).toHaveCount(0, { timeout: 6000 });
+  // No animation to wait for: exactly one player is highlighted straight away, with no label.
+  await expect(page.locator('[data-picked]')).toHaveCount(1, { timeout: 500 });
+  await expect(page.getByText('Goes first')).toHaveCount(0);
+  // And the highlight goes away by itself.
+  await expect(page.locator('[data-picked]')).toHaveCount(0, { timeout: 6000 });
 });

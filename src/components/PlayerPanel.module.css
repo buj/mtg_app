@@ -85,17 +85,6 @@
   border: 1px solid rgb(255 255 255 / 0.35);
 }
 
-.chosen {
-  position: absolute;
-  bottom: 8%;
-  padding: 0.2rem 0.7rem;
-  border-radius: 999px;
-  background: white;
-  color: black;
-  font-weight: 800;
-  font-size: max(0.8rem, min(9cqh, 6cqw));
-}
-
 .dragSource {
   box-shadow: inset 0 0 0 4px white;
 }
@@ -103,6 +92,11 @@
 .dropTarget {
   box-shadow: inset 0 0 0 4px var(--accent);
   filter: brightness(1.25);
+}
+
+.picked {
+  box-shadow: inset 0 0 0 6px white;
+  filter: brightness(1.3);
 }
 
 .grouped {

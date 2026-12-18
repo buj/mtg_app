@@ -27,7 +27,8 @@ interface Props {
   isDragSource: boolean;
   /** Held down as part of a multi-touch group. */
   isGrouped: boolean;
-  isChosen: boolean;
+  /** Picked by the random pick. */
+  isPicked: boolean;
 }
 
 /** Sum of recent changes to `value`, cleared after a short pause. */
@@ -75,6 +76,7 @@ export function PlayerPanel(props: Props) {
     props.isDropTarget && styles.dropTarget,
     props.isDragSource && styles.dragSource,
     props.isGrouped && styles.grouped,
+    props.isPicked && styles.picked,
   ]
     .filter(Boolean)
     .join(' ');
@@ -100,12 +102,15 @@ export function PlayerPanel(props: Props) {
           ))}
         </span>
       )}
-      {props.isChosen && <span className={styles.chosen}>Goes first!</span>}
     </div>
   );
 
   return (
-    <div className={classes} style={{ '--player-color': look.color } as CSSProperties}>
+    <div
+      className={classes}
+      data-picked={props.isPicked || undefined}
+      style={{ '--player-color': look.color } as CSSProperties}
+    >
       {mode === 'normal' && (
         <RepeatButton
           className={`${styles.side} ${styles.minus}`}

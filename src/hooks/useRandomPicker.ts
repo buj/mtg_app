@@ -4,8 +4,8 @@ import type { PlayerId } from '../game/types';
 const SHOW_RESULT_MS = 4000;
 
 /**
- * Picks a random player and shows the result for a few seconds. The result is
- * shown at once, with no animation.
+ * Picks a random player (for whatever the table needs one for) and shows the
+ * result for a few seconds. The result is shown at once, with no animation.
  */
 export function useRandomPicker() {
   // An object, so that picking the same player again still starts a fresh timer.
@@ -23,5 +23,5 @@ export function useRandomPicker() {
     setPicked({ id: ids[Math.floor(Math.random() * ids.length)] });
   };
 
-  return { chosen: picked?.id ?? null, pick };
+  return { picked: picked?.id ?? null, pick };
 }

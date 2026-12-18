@@ -19,7 +19,7 @@
   line-height: 1;
 }
 
-.btn:active {
+.btn[data-pressed] {
   background: rgb(255 255 255 / 0.3);
 }
 

@@ -3,9 +3,9 @@ import { COUNTERS } from '../game/counters';
 import { signed } from '../game/log';
 import { PLAYER_LOOK } from '../game/players';
 import type { Player } from '../game/types';
-import { useRepeatPress } from '../hooks/useRepeatPress';
 import { useGameDispatch } from '../state/context';
 import { ExpandedControls } from './ExpandedControls';
+import { RepeatButton } from './RepeatButton';
 import styles from './PlayerPanel.module.css';
 
 export type PanelMode = 'normal' | 'compact' | 'expanded';
@@ -13,8 +13,6 @@ export type PanelMode = 'normal' | 'compact' | 'expanded';
 interface DragHandlers {
   onPointerDown: (e: PointerEvent<HTMLElement>) => void;
   onPointerMove: (e: PointerEvent<HTMLElement>) => void;
-  onPointerUp: (e: PointerEvent<HTMLElement>) => void;
-  onPointerCancel: (e: PointerEvent<HTMLElement>) => void;
 }
 
 interface Props {
@@ -52,8 +50,6 @@ export function PlayerPanel(props: Props) {
   const { player, players, mode, dragHandlers, onToggleExpand } = props;
   const dispatch = useGameDispatch();
   const changeLife = (delta: number) => dispatch({ type: 'changeLife', playerId: player.id, delta, timestamp: Date.now() });
-  const minus = useRepeatPress((n) => changeLife(-n), 1);
-  const plus = useRepeatPress(changeLife, 1);
   const delta = useRecentDelta(player.life);
   const look = PLAYER_LOOK[player.id];
 
@@ -111,16 +107,26 @@ export function PlayerPanel(props: Props) {
   return (
     <div className={classes} style={{ '--player-color': look.color } as CSSProperties}>
       {mode === 'normal' && (
-        <button className={`${styles.side} ${styles.minus}`} aria-label={`${look.label} lose 1 life`} {...minus}>
+        <RepeatButton
+          className={`${styles.side} ${styles.minus}`}
+          aria-label={`${look.label} lose 1 life`}
+          onStep={(n) => changeLife(-n)}
+          step={1}
+        >
           −
-        </button>
+        </RepeatButton>
       )}
       {mode !== 'expanded' && lifeBlock}
       {delta !== 0 && mode !== 'expanded' && <span className={styles.delta}>{signed(delta)}</span>}
       {mode === 'normal' && (
-        <button className={`${styles.side} ${styles.plus}`} aria-label={`${look.label} gain 1 life`} {...plus}>
+        <RepeatButton
+          className={`${styles.side} ${styles.plus}`}
+          aria-label={`${look.label} gain 1 life`}
+          onStep={changeLife}
+          step={1}
+        >
           +
-        </button>
+        </RepeatButton>
       )}
       {mode === 'expanded' && <ExpandedControls player={player} onClose={onToggleExpand} />}
     </div>

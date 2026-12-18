@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useRepeatPress } from '../hooks/useRepeatPress';
+import { RepeatButton } from './RepeatButton';
 import styles from './Stepper.module.css';
 
 interface Props {
@@ -15,19 +15,29 @@ interface Props {
 }
 
 export function Stepper({ label, ariaLabel, value, onChange, step = 1, large, fill }: Props) {
-  const minus = useRepeatPress((n) => onChange(-n), step, step * 5);
-  const plus = useRepeatPress(onChange, step, step * 5);
   const name = ariaLabel ?? (typeof label === 'string' ? label : 'value');
   return (
     <div className={[styles.row, large && styles.large, fill && styles.fill].filter(Boolean).join(' ')}>
       <span className={styles.label}>{label}</span>
-      <button className={styles.btn} aria-label={`Decrease ${name}`} {...minus}>
+      <RepeatButton
+        className={styles.btn}
+        aria-label={`Decrease ${name}`}
+        onStep={(n) => onChange(-n)}
+        step={step}
+        holdStep={step * 5}
+      >
         −
-      </button>
+      </RepeatButton>
       <output className={styles.value}>{value}</output>
-      <button className={styles.btn} aria-label={`Increase ${name}`} {...plus}>
+      <RepeatButton
+        className={styles.btn}
+        aria-label={`Increase ${name}`}
+        onStep={onChange}
+        step={step}
+        holdStep={step * 5}
+      >
         +
-      </button>
+      </RepeatButton>
     </div>
   );
 }

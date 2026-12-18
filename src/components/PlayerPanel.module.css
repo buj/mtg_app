@@ -22,7 +22,7 @@
   background: transparent;
 }
 
-.side:active {
+.side[data-pressed] {
   background: rgb(255 255 255 / 0.12);
 }
 

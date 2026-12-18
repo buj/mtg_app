@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { PLAYER_IDS, type PlayerId } from '../game/players';
+import { leasePointer, type LeaseEnd } from './pointerLease';
 
 /** Movement (px) before a press counts as a drag rather than a tap. */
 const DRAG_THRESHOLD = 12;
@@ -26,6 +27,8 @@ interface Press {
   x: number;
   y: number;
   dragging: boolean;
+  /** Ends the press's lease on its pointer (without reporting an end). */
+  dispose: () => void;
 }
 
 /** The player whose section is under a screen point (sections carry data-player-id). */
@@ -56,18 +59,62 @@ export function usePlayerGestures(callbacks: GestureCallbacks) {
     setGroup(ids);
   };
 
+  // Presses are leased from the pointer (see leasePointer), so every one ends
+  // here exactly once, whether the finger lifted or the press was lost.
+  const finish = (pointerId: number, end: LeaseEnd) => {
+    const p = presses.current.get(pointerId);
+    if (!p) return;
+    presses.current.delete(pointerId);
+    const lifted = end.kind === 'released';
+    if (groupRef.current.length > 0) {
+      // The group is complete once the last finger is up.
+      if (presses.current.size === 0) {
+        const ids = groupRef.current;
+        setGroupIds([]);
+        if (lifted) latest.current.onGroup(ids);
+      }
+      return;
+    }
+    setDrag(null);
+    if (!lifted) return;
+    if (!p.dragging) {
+      latest.current.onTap(p.playerId);
+      return;
+    }
+    const target = playerAt(end.event.clientX, end.event.clientY);
+    if (target) latest.current.onCommanderDrag(p.playerId, target);
+  };
+
+  // Whatever is still pressed when this goes away is released with it.
+  useEffect(() => {
+    const held = presses.current;
+    return () => {
+      held.forEach((p) => p.dispose());
+      held.clear();
+    };
+  }, []);
+
   const bind = (playerId: PlayerId) => ({
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       if (e.button !== 0) return;
       // A second finger on the same player adds nothing.
       if ([...presses.current.values()].some((p) => p.playerId === playerId)) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
-      presses.current.set(e.pointerId, { playerId, x: e.clientX, y: e.clientY, dragging: false });
+      const pointerId = e.pointerId;
+      const press: Press = {
+        playerId,
+        x: e.clientX,
+        y: e.clientY,
+        dragging: false,
+        dispose: () => {},
+      };
+      presses.current.set(pointerId, press);
+      press.dispose = leasePointer(e.currentTarget, pointerId, (end) => finish(pointerId, end));
+      if (!presses.current.has(pointerId)) return; // the lease ended straight away
       const touched = new Set([...presses.current.values()].map((p) => p.playerId));
       if (touched.size >= 2 || groupRef.current.length > 0) {
         // Once a second player is touched this is a group gesture, not a drag.
         setDrag(null);
-        setGroupIds([...new Set([...groupRef.current, ...[...presses.current.values()].map((p) => p.playerId)])]);
+        setGroupIds([...new Set([...groupRef.current, ...touched])]);
       }
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
@@ -81,34 +128,6 @@ export function usePlayerGestures(callbacks: GestureCallbacks) {
         current: { x: e.clientX, y: e.clientY },
         targetId: playerAt(e.clientX, e.clientY),
       });
-    },
-    onPointerUp: (e: PointerEvent<HTMLElement>) => {
-      const p = presses.current.get(e.pointerId);
-      if (!p) return;
-      presses.current.delete(e.pointerId);
-      if (groupRef.current.length > 0) {
-        // The group is complete once the last finger lifts.
-        if (presses.current.size === 0) {
-          const ids = groupRef.current;
-          setGroupIds([]);
-          latest.current.onGroup(ids);
-        }
-        return;
-      }
-      setDrag(null);
-      if (!p.dragging) {
-        latest.current.onTap(p.playerId);
-        return;
-      }
-      const target = playerAt(e.clientX, e.clientY);
-      if (target) latest.current.onCommanderDrag(p.playerId, target);
-    },
-    onPointerCancel: (e: PointerEvent<HTMLElement>) => {
-      if (!presses.current.delete(e.pointerId)) return;
-      if (presses.current.size === 0) {
-        setGroupIds([]);
-        setDrag(null);
-      }
     },
   });
 

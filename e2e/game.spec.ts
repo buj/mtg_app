@@ -30,6 +30,81 @@ test('adjusts life with the quick buttons and survives a reload', async ({ page 
   await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/38 life/);
 });
 
+/** A finger that can be put down and lifted independently of the mouse. */
+async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const centre = async (loc: Locator) => {
+    const b = (await loc.boundingBox())!;
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  return {
+    centre,
+    down: async (at: { x: number; y: number }) =>
+      cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...at, id: 0 }] }),
+    up: async () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+    cancel: async () => cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }),
+  };
+}
+
+const lifeLabel = (page: Page, id: string) => lifeOf(page, id).getAttribute('aria-label');
+
+test.describe('a held +/- button', () => {
+  test('repeats while held, and looks pressed only while held', async ({ page }) => {
+    const f = await finger(page);
+    const minus = page.getByRole('button', { name: 'Blue lose 1 life' });
+    await f.down(await f.centre(minus));
+    await expect(minus).toHaveAttribute('data-pressed', '');
+    await page.waitForTimeout(1200);
+    await f.up();
+    await expect(minus).not.toHaveAttribute('data-pressed');
+    const after = await lifeLabel(page, 'p1');
+    expect(after).not.toMatch(/^Blue: (40|39) life/); // it repeated, not just one tap
+    await page.waitForTimeout(1200);
+    expect(await lifeLabel(page, 'p1')).toBe(after); // and stopped on release
+  });
+
+  test('stops when its button is removed mid-press', async ({ page }) => {
+    // Finger 1 holds −; a second pointer (the mouse) expands the player, which removes the button.
+    const f = await finger(page);
+    await f.down(await f.centre(page.getByRole('button', { name: 'Blue lose 1 life' })));
+    await page.waitForTimeout(700);
+    await lifeOf(page, 'p1').click();
+    await expect(page.getByRole('button', { name: 'Close player controls' })).toBeVisible();
+    await f.up();
+    await page.getByRole('button', { name: 'Close player controls' }).click();
+    const settled = await lifeLabel(page, 'p1');
+    await page.waitForTimeout(1500);
+    expect(await lifeLabel(page, 'p1')).toBe(settled);
+  });
+
+  test('stops when the page is hidden mid-press, with the finger still down', async ({ page }) => {
+    const f = await finger(page);
+    const minus = page.getByRole('button', { name: 'Blue lose 1 life' });
+    await f.down(await f.centre(minus));
+    await page.waitForTimeout(700);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(minus).not.toHaveAttribute('data-pressed');
+    const settled = await lifeLabel(page, 'p1');
+    await page.waitForTimeout(1500);
+    expect(await lifeLabel(page, 'p1')).toBe(settled);
+  });
+
+  test('stops when the browser cancels the touch', async ({ page }) => {
+    const f = await finger(page);
+    const minus = page.getByRole('button', { name: 'Blue lose 1 life' });
+    await f.down(await f.centre(minus));
+    await page.waitForTimeout(700);
+    await f.cancel();
+    await expect(minus).not.toHaveAttribute('data-pressed');
+    const settled = await lifeLabel(page, 'p1');
+    await page.waitForTimeout(1500);
+    expect(await lifeLabel(page, 'p1')).toBe(settled);
+  });
+});
+
 test('expands a player to show counters only', async ({ page }) => {
   await lifeOf(page, 'p1').click();
   await page.getByRole('button', { name: 'Increase ☣ Poison' }).click();

@@ -1,0 +1,77 @@
+.controls {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0.6rem 0.6rem;
+  display: grid;
+  /* The toolbar takes what it needs; the sections share everything else. */
+  grid-template-rows: auto 1fr;
+  overscroll-behavior: contain;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-top: 0.25rem;
+}
+
+.close {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.3);
+  font-size: 1.1rem;
+}
+
+/* Sections tile the available space: side by side when there is room, otherwise
+   stacked, each row taking an equal share (but never less than its content). */
+.sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+  gap: 0.6rem;
+}
+
+/* A section's heading takes what it needs and every following row an equal share. */
+.section {
+  display: grid;
+  grid-template-rows: auto;
+  grid-auto-rows: minmax(2.4rem, 1fr);
+  gap: 0.4rem;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 0.22);
+}
+
+.section h3 {
+  margin: 0 0 0.1rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.75;
+}
+
+/* A button that fills its row of a section. */
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.6rem;
+  background: rgb(255 255 255 / 0.16);
+  font-weight: 700;
+}
+
+.action small {
+  font-weight: 400;
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+.action[data-pressed] {
+  background: rgb(255 255 255 / 0.3);
+}

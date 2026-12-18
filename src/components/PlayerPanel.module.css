@@ -1,0 +1,125 @@
+.panel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  background: color-mix(in oklab, var(--player-color) 72%, black);
+  border-radius: 0.9rem;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    filter 0.2s;
+  container-type: size;
+}
+
+.side {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  font-size: min(18cqh, 14cqw);
+  color: rgb(255 255 255 / 0.55);
+  background: transparent;
+}
+
+.side[data-pressed] {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.minus {
+  border-radius: 0.9rem 0 0 0.9rem;
+}
+
+.plus {
+  border-radius: 0 0.9rem 0.9rem 0;
+}
+
+.center {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+
+/* --digits (set from the number) shrinks long totals so that they take the width
+   a two-digit total always did; for one or two digits the size is unchanged. */
+.life {
+  font-size: min(60cqh, 32cqw, calc(64cqw / max(var(--digits, 2), 2)));
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: none;
+  font-size: max(0.9rem, min(12cqh, 7cqw));
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  margin-top: 0.2rem;
+}
+
+.badge {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: max(0.7rem, min(8cqh, 5cqw));
+  font-weight: 700;
+  background: color-mix(in oklab, var(--badge-color, white) 55%, black);
+  border: 1px solid rgb(255 255 255 / 0.35);
+}
+
+.dragSource {
+  box-shadow: inset 0 0 0 4px white;
+}
+
+.dropTarget {
+  box-shadow: inset 0 0 0 4px var(--accent);
+  filter: brightness(1.25);
+}
+
+.picked {
+  box-shadow: inset 0 0 0 6px white;
+  filter: brightness(1.3);
+}
+
+.grouped {
+  box-shadow: inset 0 0 0 4px var(--accent);
+  filter: brightness(1.25);
+}
+
+/* Compact: only the life total, while another player is expanded. */
+.compact {
+  grid-template-columns: 1fr;
+}
+
+.compact .life {
+  font-size: min(55cqh, 40cqw, calc(88cqw / max(var(--digits, 2), 2)));
+}
+
+.compact .badges {
+  display: none;
+}
+
+/* Expanded: the advanced controls take over the whole panel. */
+.expanded {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  background: color-mix(in oklab, var(--player-color) 45%, #111);
+}

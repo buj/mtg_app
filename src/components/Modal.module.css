@@ -1,0 +1,63 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.6);
+  animation: fade 0.15s ease-out;
+}
+
+.dialog {
+  width: min(24rem, 90vmin);
+  /* Upright dialogs may use most of the screen height; sideways ones (turned to
+     face a player) are only as tall as the screen is wide. */
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.5);
+}
+
+.dialog.sideways {
+  max-height: 90dvw;
+}
+
+/* Only the body scrolls, so the header and the footer action stay in view. */
+.body {
+  min-height: 0;
+  overflow: auto;
+}
+
+.footer {
+  padding-top: 1rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.close {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

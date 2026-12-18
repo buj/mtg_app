@@ -39,8 +39,12 @@ async function finger(page: Page) {
   };
   return {
     centre,
-    down: async (at: { x: number; y: number }) =>
-      cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...at, id: 0 }] }),
+    /** Put fingers down at these points (those already down stay down). */
+    down: async (...ats: { x: number; y: number }[]) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: ats.map((at, i) => ({ ...at, id: i })),
+      }),
     up: async () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
     cancel: async () => cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }),
   };
@@ -102,6 +106,90 @@ test.describe('a held +/- button', () => {
     const settled = await lifeLabel(page, 'p1');
     await page.waitForTimeout(1500);
     expect(await lifeLabel(page, 'p1')).toBe(settled);
+  });
+});
+
+test.describe('typing in a life total', () => {
+  const holdOnLifeTotal = async (page: Page) => {
+    const box = (await lifeOf(page, 'p1').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    const dialog = page.getByRole('dialog', { name: 'Set life total' });
+    await expect(dialog).toBeVisible({ timeout: 3000 });
+    await page.mouse.up();
+    return dialog;
+  };
+
+  test('holding a life total opens a window to type a (big) total', async ({ page }) => {
+    const dialog = await holdOnLifeTotal(page);
+    // Holding is not a tap: the panel did not expand.
+    await expect(page.getByRole('button', { name: 'Close player controls' })).toHaveCount(0);
+    await dialog.getByLabel('Life total').fill('1234567');
+    await dialog.getByRole('button', { name: /^Set Blue to 1234567/ }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/1234567 life/);
+    // A long total still fits inside the player's own section.
+    const [area, digits] = await Promise.all([
+      seat(page, 'p1').boundingBox(),
+      lifeOf(page, 'p1').getByText('1234567').boundingBox(),
+    ]);
+    expect(digits!.x).toBeGreaterThanOrEqual(area!.x - 1);
+    expect(digits!.y).toBeGreaterThanOrEqual(area!.y - 1);
+    expect(digits!.x + digits!.width).toBeLessThanOrEqual(area!.x + area!.width + 1);
+    expect(digits!.y + digits!.height).toBeLessThanOrEqual(area!.y + area!.height + 1);
+  });
+
+  test('can type a negative total, and rejects things that are not numbers', async ({ page }) => {
+    const dialog = await holdOnLifeTotal(page);
+    const input = dialog.getByLabel('Life total');
+    await input.fill('abc');
+    await expect(dialog.getByRole('button', { name: /^Set Blue/ })).toBeDisabled();
+    await input.fill('5');
+    await dialog.getByRole('button', { name: 'Change sign' }).click();
+    await expect(input).toHaveValue('-5');
+    await input.press('Enter');
+    await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/-5 life/);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/40 life/);
+  });
+});
+
+test.describe('multi-touch with the +/- buttons', () => {
+  test('a +/- button touched together with another player counts as touching that player', async ({ page }) => {
+    const f = await finger(page);
+    const redTotal = await f.centre(lifeOf(page, 'p2'));
+    const greenPlus = await f.centre(page.getByRole('button', { name: 'Green gain 1 life' }));
+    await f.down(redTotal, greenPlus);
+    await f.up();
+    const dialog = page.getByRole('dialog', { name: 'Affect players' });
+    await expect(dialog).toBeVisible();
+    for (const [name, on] of [['Blue', 'false'], ['Red', 'true'], ['Green', 'true'], ['Purple', 'false']]) {
+      await expect(dialog.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', on);
+    }
+    // The button did not do its own thing (+1 for Green).
+    await dialog.getByRole('button', { name: /Apply −1 life to 2 players/ }).click();
+    await expect(lifeOf(page, 'p2')).toHaveAccessibleName(/39 life/);
+    await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/39 life/);
+  });
+
+  test('a +/- button already held (even past its repeat delay) does nothing once another player is touched', async ({ page }) => {
+    const f = await finger(page);
+    const redTotal = await f.centre(lifeOf(page, 'p2'));
+    const greenPlus = await f.centre(page.getByRole('button', { name: 'Green gain 1 life' }));
+    await f.down(greenPlus);
+    await page.waitForTimeout(250);
+    await f.down(greenPlus, redTotal);
+    await page.waitForTimeout(1200); // long enough for a hold to have started repeating
+    await expect(page.getByRole('dialog')).toHaveCount(0); // not a hold on Red's total either
+    await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/40 life/);
+    await f.up();
+    await expect(page.getByRole('dialog', { name: 'Affect players' })).toBeVisible();
+    await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/40 life/);
+  });
+
+  test('a lone +/- button still taps and repeats as before', async ({ page }) => {
+    await page.getByRole('button', { name: 'Green gain 1 life' }).click();
+    await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/41 life/);
   });
 });
 

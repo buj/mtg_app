@@ -26,8 +26,9 @@ export function createGame(settings: GameSettings, timestamp: number): GameState
 }
 
 function sameStream(a: LogEntry, b: LogEntry): boolean {
-  // Group effects are deliberate one-off steps: never merged.
-  if (a.kind === 'effect' || b.kind === 'effect') return false;
+  // Group effects and typed-in totals are deliberate one-off steps: never merged.
+  const deliberate = (e: LogEntry) => e.kind === 'effect' || e.kind === 'setLife';
+  if (deliberate(a) || deliberate(b)) return false;
   if (a.kind !== b.kind || a.playerId !== b.playerId || b.timestamp - a.timestamp > COALESCE_MS) return false;
   if (a.kind === 'counter' && b.kind === 'counter') return a.counter === b.counter;
   if (a.kind === 'commander' && b.kind === 'commander') return a.sourceId === b.sourceId;
@@ -64,6 +65,19 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const endTotal = player.life + action.delta;
       const players = updatePlayer(state.players, player.id, (p) => ({ ...p, life: endTotal }));
       return commit(state, players, { kind: 'life', timestamp: action.timestamp, playerId: player.id, delta: action.delta, endTotal });
+    }
+
+    case 'setLife': {
+      const player = state.players.find((p) => p.id === action.playerId);
+      if (!player || !Number.isSafeInteger(action.life) || action.life === player.life) return state;
+      const players = updatePlayer(state.players, player.id, (p) => ({ ...p, life: action.life }));
+      return commit(state, players, {
+        kind: 'setLife',
+        timestamp: action.timestamp,
+        playerId: player.id,
+        delta: action.life - player.life,
+        endTotal: action.life,
+      });
     }
 
     case 'changeCounter': {

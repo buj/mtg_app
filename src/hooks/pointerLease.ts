@@ -17,10 +17,17 @@ const WATCHDOG_MS = 250;
  * hidden or loses focus. Nothing relies on an event arriving at the element, so a
  * press cannot be left dangling by one that never comes.
  *
+ * `onMove`, if given, sees every move of the pointer while it is held.
+ *
  * The returned function releases the lease early (without calling `onEnd`). Call
  * it when whatever owns the press goes away, so listeners never outlive their owner.
  */
-export function leasePointer(element: HTMLElement, pointerId: number, onEnd: (end: LeaseEnd) => void): () => void {
+export function leasePointer(
+  element: HTMLElement,
+  pointerId: number,
+  onEnd: (end: LeaseEnd) => void,
+  onMove?: (event: PointerEvent) => void,
+): () => void {
   let active = true;
 
   const release = (): boolean => {
@@ -28,6 +35,7 @@ export function leasePointer(element: HTMLElement, pointerId: number, onEnd: (en
     active = false;
     window.removeEventListener('pointerup', onUp, true);
     window.removeEventListener('pointercancel', onCancel, true);
+    window.removeEventListener('pointermove', onMoveEvent, true);
     window.removeEventListener('blur', onLost);
     window.removeEventListener('pagehide', onLost);
     document.removeEventListener('visibilitychange', onVisibility);
@@ -48,6 +56,7 @@ export function leasePointer(element: HTMLElement, pointerId: number, onEnd: (en
   // is seen even if the element is gone or something stops the event's propagation.
   const onUp = (e: PointerEvent) => e.pointerId === pointerId && end({ kind: 'released', event: e });
   const onCancel = (e: PointerEvent) => e.pointerId === pointerId && end({ kind: 'lost' });
+  const onMoveEvent = (e: PointerEvent) => e.pointerId === pointerId && onMove?.(e);
   const onLost = () => end({ kind: 'lost' });
   const onVisibility = () => document.visibilityState !== 'visible' && end({ kind: 'lost' });
   // Browsers don't always report that a pointer is gone, so ask them as well.
@@ -57,6 +66,7 @@ export function leasePointer(element: HTMLElement, pointerId: number, onEnd: (en
 
   window.addEventListener('pointerup', onUp, true);
   window.addEventListener('pointercancel', onCancel, true);
+  if (onMove) window.addEventListener('pointermove', onMoveEvent, true);
   window.addEventListener('blur', onLost);
   window.addEventListener('pagehide', onLost);
   document.addEventListener('visibilitychange', onVisibility);

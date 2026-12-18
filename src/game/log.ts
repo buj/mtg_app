@@ -12,6 +12,8 @@ export function describeEntry(entry: LogEntry): string {
   switch (entry.kind) {
     case 'life':
       return `${name(entry.playerId)} ${signed(entry.delta)} life (${entry.endTotal})`;
+    case 'setLife':
+      return `${name(entry.playerId)} set to ${entry.endTotal} life (${signed(entry.delta)})`;
     case 'counter':
       return `${name(entry.playerId)} ${signed(entry.delta)} ${COUNTER_BY_ID[entry.counter].label.toLowerCase()} (${entry.endTotal})`;
     case 'commander': {

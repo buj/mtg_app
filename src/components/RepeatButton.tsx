@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { leasePointer } from '../hooks/pointerLease';
+import type { PlayerId } from '../game/players';
+import { usePressRegistry } from '../state/pressContext';
 
 const HOLD_DELAY_MS = 500;
 const REPEAT_MS = 500;
@@ -9,9 +10,24 @@ interface Props {
   onStep: (amount: number) => void;
   step: number;
   holdStep?: number;
+  /**
+   * The player whose area this button is in. Touching it then counts as touching
+   * that player: if another player is touched at the same time, that is a
+   * multi-player touch, and the button does nothing.
+   */
+  player?: PlayerId;
   className?: string;
   'aria-label': string;
   children: ReactNode;
+}
+
+/** One press of the button, while it lasts. */
+interface ButtonPress {
+  /** False once the press is over, so nothing it left behind can still act. */
+  alive: boolean;
+  /** Has the hold kicked in (so that releasing is no longer a tap)? */
+  held: boolean;
+  repeat?: number;
 }
 
 function isOver(element: Element, point: { clientX: number; clientY: number }): boolean {
@@ -22,15 +38,15 @@ function isOver(element: Element, point: { clientX: number; clientY: number }): 
 /**
  * A button you can tap (applies `step`) or hold (applies `holdStep` repeatedly).
  *
- * A press is a scoped resource: it exists exactly while `press` is set. Setting it
- * acquires the hold timer and a lease on the pointer; leaving it (or the button
- * going away) releases both, in the effect's cleanup, whatever the cause. There is
- * no separate "release" code path that could be skipped, so the button cannot be
- * left pressed, and nothing keeps repeating after it.
+ * The pointer itself is held by the press registry, which ends the press however
+ * it ends (see PressRegistry). The button's part of a press (the hold timer, the
+ * repeat, the pressed look) exists exactly while `press` is set, and is cleaned
+ * up by one effect, so nothing can be left running after the press, or after the
+ * button itself is gone.
  */
-export function RepeatButton({ onStep, step, holdStep = step * 10, className, children, ...rest }: Props) {
-  const [press, setPress] = useState<{ pointerId: number } | null>(null);
-  const ref = useRef<HTMLButtonElement>(null);
+export function RepeatButton({ onStep, step, holdStep = step * 10, player, className, children, ...rest }: Props) {
+  const registry = usePressRegistry();
+  const [press, setPress] = useState<ButtonPress | null>(null);
   const latest = useRef({ onStep, step, holdStep });
   useEffect(() => {
     latest.current = { onStep, step, holdStep };
@@ -38,40 +54,47 @@ export function RepeatButton({ onStep, step, holdStep = step * 10, className, ch
 
   // Layout effect: the hold must be in place before the next pointer event arrives.
   useLayoutEffect(() => {
-    const button = ref.current;
-    if (!press || !button) return;
-    let held = false;
-    let repeat: number | undefined;
+    if (!press) return;
     const hold = window.setTimeout(() => {
-      held = true;
+      if (!press.alive) return;
+      press.held = true;
       const apply = () => latest.current.onStep(latest.current.holdStep);
       apply();
-      repeat = window.setInterval(apply, REPEAT_MS);
+      press.repeat = window.setInterval(apply, REPEAT_MS);
     }, HOLD_DELAY_MS);
-    const lease = leasePointer(button, press.pointerId, (end) => {
-      // Lifting the finger on the button, before the hold kicked in, is a tap.
-      if (end.kind === 'released' && !held && isOver(button, end.event)) latest.current.onStep(latest.current.step);
-      setPress(null);
-    });
     return () => {
+      press.alive = false;
       window.clearTimeout(hold);
-      window.clearInterval(repeat);
-      lease();
+      window.clearInterval(press.repeat);
     };
   }, [press]);
 
+  const start = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0 || press) return;
+    const p: ButtonPress = { alive: true, held: false };
+    const button = e.currentTarget;
+    const stop = () => setPress((current) => (current === p ? null : current));
+    setPress(p); // before begin(): begin() can end the press straight away
+    registry.begin(button, e, player ?? null, {
+      // Sliding off the button ends the press.
+      moved: (_, event) => !isOver(button, event) && stop(),
+      // Another player is being touched too: this is not a press of this button.
+      absorbed: stop,
+      ended: (_, end, absorbed) => {
+        // Lifting the finger on the button, before the hold kicked in, is a tap.
+        if (p.alive && !absorbed && !p.held && end.kind === 'released' && isOver(button, end.event)) {
+          latest.current.onStep(latest.current.step);
+        }
+        stop();
+      },
+    });
+  };
+
   return (
     <button
-      ref={ref}
       className={className}
       data-pressed={press ? '' : undefined}
-      onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
-        if (e.button === 0 && !press) setPress({ pointerId: e.pointerId });
-      }}
-      // Sliding off the button ends the press.
-      onPointerMove={(e: PointerEvent<HTMLButtonElement>) => {
-        if (press?.pointerId === e.pointerId && !isOver(e.currentTarget, e)) setPress(null);
-      }}
+      onPointerDown={start}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e: KeyboardEvent) => {
         if (e.key === 'Enter' || e.key === ' ') {

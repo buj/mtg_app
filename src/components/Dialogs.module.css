@@ -187,3 +187,31 @@
   background: var(--accent);
   color: #111;
 }
+
+.lifeEntry {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.lifeInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--surface-2);
+  border-radius: 0.7rem;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  font-size: 1.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+.signToggle {
+  width: 3.5rem;
+  border-radius: 0.7rem;
+  background: var(--surface-2);
+  font-size: 1.5rem;
+  font-weight: 700;
+}

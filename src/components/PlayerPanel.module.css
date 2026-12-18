@@ -46,8 +46,10 @@
   outline: none;
 }
 
+/* --digits (set from the number) shrinks long totals so that they take the width
+   a two-digit total always did; for one or two digits the size is unchanged. */
 .life {
-  font-size: min(60cqh, 32cqw);
+  font-size: min(60cqh, 32cqw, calc(64cqw / max(var(--digits, 2), 2)));
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -120,7 +122,7 @@
 }
 
 .compact .life {
-  font-size: min(55cqh, 40cqw);
+  font-size: min(55cqh, 40cqw, calc(88cqw / max(var(--digits, 2), 2)));
 }
 
 .compact .badges {

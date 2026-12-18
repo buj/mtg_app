@@ -6,6 +6,7 @@ import { GameMenu } from './components/GameMenu';
 import { HistoryDialog } from './components/HistoryDialog';
 import { NewGameDialog } from './components/NewGameDialog';
 import { PlayerPanel } from './components/PlayerPanel';
+import { SetLifeDialog } from './components/SetLifeDialog';
 import { Seat } from './components/Seat';
 import { gridTemplate, LAYOUTS } from './game/layouts';
 import { describeEntry } from './game/log';
@@ -31,9 +32,11 @@ export default function App() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [commander, setCommander] = useState<{ from: PlayerId; to: PlayerId } | null>(null);
   const [effectTargets, setEffectTargets] = useState<PlayerId[] | null>(null);
+  const [lifeEditor, setLifeEditor] = useState<PlayerId | null>(null);
   const toggleExpanded = (id: PlayerId) => setExpanded((e) => (e === id ? null : id));
   const { drag, group, bind } = usePlayerGestures({
     onTap: toggleExpanded,
+    onHold: setLifeEditor,
     onCommanderDrag: (from, to) => setCommander({ from, to }),
     onGroup: setEffectTargets,
   });
@@ -107,6 +110,14 @@ export default function App() {
           target={commanderTarget}
           rotation={layout.seats[players.indexOf(commanderTarget)].rotation}
           onClose={() => setCommander(null)}
+        />
+      )}
+
+      {lifeEditor && byId(lifeEditor) && (
+        <SetLifeDialog
+          player={byId(lifeEditor)!}
+          rotation={layout.seats[players.findIndex((p) => p.id === lifeEditor)].rotation}
+          onClose={() => setLifeEditor(null)}
         />
       )}
 

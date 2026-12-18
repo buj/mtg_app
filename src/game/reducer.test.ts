@@ -56,6 +56,34 @@ describe('life', () => {
   });
 });
 
+describe('setLife', () => {
+  it('sets an exact total, including a big or negative one', () => {
+    let s = run(start(), { type: 'setLife', playerId: 'p2', life: 1234567, timestamp: 0 });
+    expect(life(s)).toEqual([40, 1234567, 40, 40]);
+    s = run(s, { type: 'setLife', playerId: 'p2', life: -3, timestamp: 10 });
+    expect(s.players[1].life).toBe(-3);
+  });
+
+  it('is its own undo step, never merged with taps before or after it', () => {
+    let s = run(
+      start(),
+      { type: 'changeLife', playerId: 'p1', delta: -1, timestamp: 0 },
+      { type: 'setLife', playerId: 'p1', life: 100, timestamp: 100 },
+      { type: 'changeLife', playerId: 'p1', delta: -1, timestamp: 200 },
+    );
+    expect(s.history).toHaveLength(3);
+    expect(s.history[1].entry).toMatchObject({ kind: 'setLife', delta: 61, endTotal: 100 });
+    s = run(s, { type: 'undo' }, { type: 'undo' });
+    expect(s.players[0].life).toBe(39);
+  });
+
+  it('ignores no-ops and totals that are not whole numbers', () => {
+    expect(run(start(), { type: 'setLife', playerId: 'p1', life: 40, timestamp: 0 }).history).toHaveLength(0);
+    expect(run(start(), { type: 'setLife', playerId: 'p1', life: 1.5, timestamp: 0 })).toEqual(start());
+    expect(run(start(), { type: 'setLife', playerId: 'p1', life: NaN, timestamp: 0 })).toEqual(start());
+  });
+});
+
 describe('counters', () => {
   it('never goes below zero', () => {
     const s = run(start(), { type: 'changeCounter', playerId: 'p1', counter: 'energy', delta: -1, timestamp: 0 });

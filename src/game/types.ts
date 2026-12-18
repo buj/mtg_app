@@ -41,6 +41,8 @@ export type LogEntry =
       /** Total commander damage received from this source after the change. */
       endTotal: number;
     }
+  /** A life total typed in directly; `delta` is how far it moved. */
+  | { kind: 'setLife'; timestamp: number; playerId: PlayerId; delta: number; endTotal: number }
   /** The same change applied to several players at once. */
   | { kind: 'effect'; timestamp: number; playerIds: PlayerId[]; effect: EffectId; delta: number };
 
@@ -60,6 +62,8 @@ export interface GameState {
 export type GameAction =
   | { type: 'newGame'; settings: GameSettings; timestamp: number }
   | { type: 'changeLife'; playerId: PlayerId; delta: number; timestamp: number }
+  /** Set a player's life total to exactly `life`. */
+  | { type: 'setLife'; playerId: PlayerId; life: number; timestamp: number }
   | { type: 'changeCounter'; playerId: PlayerId; counter: CounterId; delta: number; timestamp: number }
   | { type: 'commanderDamage'; sourceId: PlayerId; targetId: PlayerId; delta: number; timestamp: number }
   /** Change life or a counter by `delta` for every listed player, as one undoable step. */

@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { PLAYER_IDS, type PlayerId } from '../game/players';
-import { leasePointer, type LeaseEnd } from './pointerLease';
+import { usePressRegistry } from '../state/pressContext';
 
 /** Movement (px) before a press counts as a drag rather than a tap. */
 const DRAG_THRESHOLD = 12;
+/** How long a press must stay put to count as a hold. */
+const LONG_PRESS_MS = 600;
 
 export interface DragState {
   fromId: PlayerId;
@@ -16,19 +18,20 @@ export interface DragState {
 export interface GestureCallbacks {
   /** A quick press on a player's life total. */
   onTap: (playerId: PlayerId) => void;
+  /** A press on a player's life total that stayed put for a while. */
+  onHold: (playerId: PlayerId) => void;
   /** A drag from one player's section to another's, or one that ends in the same section (own commander). */
   onCommanderDrag: (fromId: PlayerId, toId: PlayerId) => void;
   /** Several players were touched at once; listed in the order they were touched. */
   onGroup: (playerIds: PlayerId[]) => void;
 }
 
-interface Press {
+/** What this surface knows about one press on it. */
+interface SurfacePress {
   playerId: PlayerId;
-  x: number;
-  y: number;
   dragging: boolean;
-  /** Ends the press's lease on its pointer (without reporting an end). */
-  dispose: () => void;
+  held: boolean;
+  timer: number | undefined;
 }
 
 /** The player whose section is under a screen point (sections carry data-player-id). */
@@ -40,95 +43,77 @@ function playerAt(x: number, y: number): PlayerId | null {
 /**
  * Touch gestures on the players' life totals:
  * - tap: expand the player;
+ * - hold: type in a life total;
  * - drag to another player (or end the drag in your own section): commander damage;
- * - touch two or more players at once, then lift: act on all of them.
+ * - touch two or more players at once, then lift: act on all of them (decided by
+ *   the press registry, which also counts touches on the +/- buttons).
  */
 export function usePlayerGestures(callbacks: GestureCallbacks) {
+  const registry = usePressRegistry();
+  const group = useSyncExternalStore(registry.subscribe, registry.getGroup);
   const [drag, setDrag] = useState<DragState | null>(null);
-  /** Players held down in a multi-touch gesture, in the order they were touched. */
-  const [group, setGroup] = useState<PlayerId[]>([]);
-  const presses = useRef(new Map<number, Press>());
-  const groupRef = useRef<PlayerId[]>([]);
+  const surfaces = useRef(new Map<number, SurfacePress>());
   const latest = useRef(callbacks);
   useEffect(() => {
     latest.current = callbacks;
   });
 
-  const setGroupIds = (ids: PlayerId[]) => {
-    groupRef.current = ids;
-    setGroup(ids);
-  };
-
-  // Presses are leased from the pointer (see leasePointer), so every one ends
-  // here exactly once, whether the finger lifted or the press was lost.
-  const finish = (pointerId: number, end: LeaseEnd) => {
-    const p = presses.current.get(pointerId);
-    if (!p) return;
-    presses.current.delete(pointerId);
-    const lifted = end.kind === 'released';
-    if (groupRef.current.length > 0) {
-      // The group is complete once the last finger is up.
-      if (presses.current.size === 0) {
-        const ids = groupRef.current;
-        setGroupIds([]);
-        if (lifted) latest.current.onGroup(ids);
-      }
-      return;
-    }
-    setDrag(null);
-    if (!lifted) return;
-    if (!p.dragging) {
-      latest.current.onTap(p.playerId);
-      return;
-    }
-    const target = playerAt(end.event.clientX, end.event.clientY);
-    if (target) latest.current.onCommanderDrag(p.playerId, target);
-  };
-
-  // Whatever is still pressed when this goes away is released with it.
   useEffect(() => {
-    const held = presses.current;
+    const clearHandler = registry.setGroupHandler((players) => latest.current.onGroup(players));
+    const held = surfaces.current;
     return () => {
-      held.forEach((p) => p.dispose());
+      clearHandler();
+      held.forEach((s) => window.clearTimeout(s.timer));
       held.clear();
     };
-  }, []);
+  }, [registry]);
 
   const bind = (playerId: PlayerId) => ({
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       if (e.button !== 0) return;
-      // A second finger on the same player adds nothing.
-      if ([...presses.current.values()].some((p) => p.playerId === playerId)) return;
+      // A second finger on the same life total adds nothing.
+      if ([...surfaces.current.values()].some((s) => s.playerId === playerId)) return;
       const pointerId = e.pointerId;
-      const press: Press = {
-        playerId,
-        x: e.clientX,
-        y: e.clientY,
-        dragging: false,
-        dispose: () => {},
-      };
-      presses.current.set(pointerId, press);
-      press.dispose = leasePointer(e.currentTarget, pointerId, (end) => finish(pointerId, end));
-      if (!presses.current.has(pointerId)) return; // the lease ended straight away
-      const touched = new Set([...presses.current.values()].map((p) => p.playerId));
-      if (touched.size >= 2 || groupRef.current.length > 0) {
-        // Once a second player is touched this is a group gesture, not a drag.
-        setDrag(null);
-        setGroupIds([...new Set([...groupRef.current, ...touched])]);
-      }
-    },
-    onPointerMove: (e: PointerEvent<HTMLElement>) => {
-      const p = presses.current.get(e.pointerId);
-      if (!p || groupRef.current.length > 0) return;
-      if (!p.dragging && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_THRESHOLD) return;
-      p.dragging = true;
-      setDrag({
-        fromId: p.playerId,
-        start: { x: p.x, y: p.y },
-        current: { x: e.clientX, y: e.clientY },
-        targetId: playerAt(e.clientX, e.clientY),
+      const press: SurfacePress = { playerId, dragging: false, held: false, timer: undefined };
+      surfaces.current.set(pointerId, press);
+      press.timer = window.setTimeout(() => {
+        press.held = true;
+        latest.current.onHold(playerId);
+      }, LONG_PRESS_MS);
+      registry.begin(e.currentTarget, e, playerId, {
+        moved: (touch) => {
+          if (press.held) return;
+          if (!press.dragging && Math.hypot(touch.x - touch.origin.x, touch.y - touch.origin.y) < DRAG_THRESHOLD) return;
+          press.dragging = true;
+          window.clearTimeout(press.timer); // moving is not holding
+          setDrag({
+            fromId: playerId,
+            start: touch.origin,
+            current: { x: touch.x, y: touch.y },
+            targetId: playerAt(touch.x, touch.y),
+          });
+        },
+        // Another player is being touched too: no tap, hold or drag from this one.
+        absorbed: () => {
+          window.clearTimeout(press.timer);
+          setDrag(null);
+        },
+        ended: (_, end, absorbed) => {
+          window.clearTimeout(press.timer);
+          surfaces.current.delete(pointerId);
+          setDrag(null);
+          if (absorbed || press.held || end.kind !== 'released') return;
+          if (!press.dragging) {
+            latest.current.onTap(playerId);
+            return;
+          }
+          const target = playerAt(end.event.clientX, end.event.clientY);
+          if (target) latest.current.onCommanderDrag(playerId, target);
+        },
       });
     },
+    // A long press must not bring up the browser's context menu.
+    onContextMenu: (e: { preventDefault(): void }) => e.preventDefault(),
   });
 
   return { drag, group, bind };

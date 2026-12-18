@@ -12,7 +12,7 @@ export type PanelMode = 'normal' | 'compact' | 'expanded';
 
 interface DragHandlers {
   onPointerDown: (e: PointerEvent<HTMLElement>) => void;
-  onPointerMove: (e: PointerEvent<HTMLElement>) => void;
+  onContextMenu: (e: { preventDefault(): void }) => void;
 }
 
 interface Props {
@@ -90,7 +90,9 @@ export function PlayerPanel(props: Props) {
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onToggleExpand()}
       {...dragHandlers}
     >
-      <span className={styles.life}>{player.life}</span>
+      <span className={styles.life} style={{ '--digits': String(player.life).length } as CSSProperties}>
+        {player.life}
+      </span>
       {badges.length > 0 && (
         <span className={styles.badges}>
           {badges.map((b) => (
@@ -112,6 +114,7 @@ export function PlayerPanel(props: Props) {
           aria-label={`${look.label} lose 1 life`}
           onStep={(n) => changeLife(-n)}
           step={1}
+          player={player.id}
         >
           −
         </RepeatButton>
@@ -124,6 +127,7 @@ export function PlayerPanel(props: Props) {
           aria-label={`${look.label} gain 1 life`}
           onStep={changeLife}
           step={1}
+          player={player.id}
         >
           +
         </RepeatButton>

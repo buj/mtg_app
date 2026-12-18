@@ -73,7 +73,6 @@ export default function App() {
               isGrouped={group.includes(player.id)}
               isDragSource={drag?.fromId === player.id}
               isDropTarget={drag?.targetId === player.id}
-              isHighlighted={picker.highlight === player.id}
               isChosen={picker.chosen === player.id}
             />
           </Seat>

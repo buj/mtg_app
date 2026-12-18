@@ -377,8 +377,11 @@ test('undo from the button next to the menu, and new game from the menu', async 
   await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/30 life/);
 });
 
-test('picks a random first player', async ({ page }) => {
+test('picks a random first player and shows the result at once', async ({ page }) => {
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Pick random player' }).click();
-  await expect(page.getByText('Goes first!')).toBeVisible({ timeout: 5000 });
+  // No animation to wait for: exactly one player is marked straight away.
+  await expect(page.getByText('Goes first!')).toHaveCount(1, { timeout: 500 });
+  // And the mark goes away by itself.
+  await expect(page.getByText('Goes first!')).toHaveCount(0, { timeout: 6000 });
 });

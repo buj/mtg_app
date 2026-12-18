@@ -94,7 +94,6 @@
   color: black;
   font-weight: 800;
   font-size: max(0.8rem, min(9cqh, 6cqw));
-  animation: pop 0.3s ease-out;
 }
 
 .dragSource {
@@ -109,11 +108,6 @@
 .grouped {
   box-shadow: inset 0 0 0 4px var(--accent);
   filter: brightness(1.25);
-}
-
-.highlighted {
-  box-shadow: inset 0 0 0 6px white;
-  filter: brightness(1.3);
 }
 
 /* Compact: only the life total, while another player is expanded. */
@@ -134,11 +128,4 @@
   grid-template-columns: 1fr;
   grid-template-rows: minmax(0, 1fr);
   background: color-mix(in oklab, var(--player-color) 45%, #111);
-}
-
-@keyframes pop {
-  from {
-    transform: scale(0.4);
-    opacity: 0;
-  }
 }

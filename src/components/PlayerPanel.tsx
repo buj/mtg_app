@@ -27,7 +27,6 @@ interface Props {
   isDragSource: boolean;
   /** Held down as part of a multi-touch group. */
   isGrouped: boolean;
-  isHighlighted: boolean;
   isChosen: boolean;
 }
 
@@ -76,7 +75,6 @@ export function PlayerPanel(props: Props) {
     props.isDropTarget && styles.dropTarget,
     props.isDragSource && styles.dragSource,
     props.isGrouped && styles.grouped,
-    props.isHighlighted && styles.highlighted,
   ]
     .filter(Boolean)
     .join(' ');

@@ -1,43 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { PlayerId } from '../game/types';
 
 const SHOW_RESULT_MS = 4000;
 
 /**
- * Picks a random player with a short "roulette" animation: the highlight
- * travels around the table, slowing down, and stops on the chosen player.
+ * Picks a random player and shows the result for a few seconds. The result is
+ * shown at once, with no animation.
  */
 export function useRandomPicker() {
-  const [highlight, setHighlight] = useState<PlayerId | null>(null);
-  const [chosen, setChosen] = useState<PlayerId | null>(null);
-  const timers = useRef<number[]>([]);
+  // An object, so that picking the same player again still starts a fresh timer.
+  const [picked, setPicked] = useState<{ id: PlayerId } | null>(null);
 
-  const clear = () => {
-    timers.current.forEach((t) => window.clearTimeout(t));
-    timers.current = [];
-  };
-  useEffect(() => clear, []);
+  // The result is shown only for as long as this effect lives.
+  useEffect(() => {
+    if (!picked) return;
+    const timer = window.setTimeout(() => setPicked(null), SHOW_RESULT_MS);
+    return () => window.clearTimeout(timer);
+  }, [picked]);
 
   const pick = (ids: PlayerId[]) => {
     if (ids.length === 0) return;
-    clear();
-    setChosen(null);
-    const winner = Math.floor(Math.random() * ids.length);
-    const steps = 2 * ids.length + winner + 1;
-    let t = 0;
-    for (let i = 0; i < steps; i++) {
-      t += 70 + 12 * i;
-      const id = ids[i % ids.length];
-      timers.current.push(window.setTimeout(() => setHighlight(id), t));
-    }
-    timers.current.push(
-      window.setTimeout(() => setChosen(ids[winner]), t),
-      window.setTimeout(() => {
-        setHighlight(null);
-        setChosen(null);
-      }, t + SHOW_RESULT_MS),
-    );
+    setPicked({ id: ids[Math.floor(Math.random() * ids.length)] });
   };
 
-  return { highlight, chosen, pick };
+  return { chosen: picked?.id ?? null, pick };
 }

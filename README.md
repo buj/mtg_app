@@ -10,14 +10,15 @@ progressive web app (PWA): install it to your home screen and it works offline.
   shrink) and shows their counters (poison, commander tax, energy, experience, rad).
 - **Commander damage:** drag from the attacking player's life total to the defending
   player's section. A dialog opens, turned to face the defender, with the editable
-  total and the change since it opened. For damage from your own commander, drag out
-  of your section and back into it.
+  total and the change since it opened. For damage from your own commander, drag
+  from your section and let go in it.
 - **Affect several players at once:** touch their life totals with separate fingers
   at the same time, then lift. A dialog opens (turned to face the one player you
   didn't touch, if there is one) where you can adjust who is affected, pick life or a
-  counter, and set the amount (for "each opponent loses 1": touch all three
-  opponents, then Apply). The whole change is one undo step.
-- **Menu** (the button in the middle): new game (player count, seating layout,
+  counter that makes sense against others (poison, rad), and set the amount
+  (for "each opponent loses 1": touch all three opponents, then Apply). The whole change is one undo step.
+- **Undo** (the curved arrow in the middle of the screen): reverts the last step.
+- **Menu** (the button next to it): new game (player count, seating layout,
   starting life), pick a random player, undo, and history.
 
 Sections are rotated to face each seat around the table. The game is saved to

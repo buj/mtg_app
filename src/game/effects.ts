@@ -11,10 +11,10 @@ export interface EffectDef {
   defaultDelta: number;
 }
 
-/** Everything a group effect can change: life first, then the counters. */
+/** What a group effect can change: life, and the counters that make sense to put on others. */
 export const EFFECTS: EffectDef[] = [
   { id: 'life', label: 'Life', symbol: '♥', step: 1, defaultDelta: -1 },
-  ...COUNTERS.map((c): EffectDef => ({
+  ...COUNTERS.filter((c) => c.adversarial).map((c): EffectDef => ({
     id: c.id,
     label: c.label,
     symbol: c.symbol,

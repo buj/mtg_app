@@ -14,33 +14,38 @@ export function ExpandedControls({ player, onClose }: Props) {
   const dispatch = useGameDispatch();
 
   return (
-    <div className={styles.controls}>
+    <div className={styles.controls} data-testid="expanded-controls">
       <div className={styles.toolbar}>
         <button className={styles.close} onClick={onClose} aria-label="Close player controls">
           ✕
         </button>
       </div>
 
-      <section className={styles.section}>
-        <h3>Counters</h3>
-        {COUNTERS.map((c) => (
-          <Stepper
-            key={c.id}
-            label={`${c.symbol} ${c.label}`}
-            value={player.counters[c.id]}
-            step={c.step}
-            onChange={(delta) =>
-              dispatch({
-                type: 'changeCounter',
-                playerId: player.id,
-                counter: c.id,
-                delta,
-                timestamp: Date.now(),
-              })
-            }
-          />
-        ))}
-      </section>
+      {/* Each <section> shares the space with its siblings, and its rows share the
+          section's height, so adding or removing sections or rows needs no CSS changes. */}
+      <div className={styles.sections}>
+        <section className={styles.section} data-testid="counters-section">
+          <h3>Counters</h3>
+          {COUNTERS.map((c) => (
+            <Stepper
+              fill
+              key={c.id}
+              label={`${c.symbol} ${c.label}`}
+              value={player.counters[c.id]}
+              step={c.step}
+              onChange={(delta) =>
+                dispatch({
+                  type: 'changeCounter',
+                  playerId: player.id,
+                  counter: c.id,
+                  delta,
+                  timestamp: Date.now(),
+                })
+              }
+            />
+          ))}
+        </section>
+      </div>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { NewGameDialog } from './components/NewGameDialog';
 import { PlayerPanel } from './components/PlayerPanel';
 import { Seat } from './components/Seat';
 import { gridTemplate, LAYOUTS } from './game/layouts';
+import { describeEntry } from './game/log';
 import { PLAYER_LOOK } from './game/players';
 import type { PlayerId } from './game/types';
 import { usePlayerGestures } from './hooks/usePlayerGestures';
@@ -22,7 +23,8 @@ export default function App() {
   useWakeLock();
   const state = useGameState();
   const dispatch = useGameDispatch();
-  const { players, settings, startedAt } = state;
+  const { players, settings, startedAt, history } = state;
+  const lastStep = history.at(-1);
   const layout = LAYOUTS[settings.layout];
 
   const [expanded, setExpanded] = useState<PlayerId | null>(null);
@@ -76,11 +78,25 @@ export default function App() {
       </main>
 
       {expanded === null && (
-        <button className={styles.menuButton} aria-label="Menu" onClick={() => setDialog('menu')}>
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
+        <div className={styles.centerControls}>
+          <button className={styles.roundButton} aria-label="Menu" onClick={() => setDialog('menu')}>
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <button
+            className={styles.roundButton}
+            aria-label="Undo"
+            title={lastStep ? `Undo: ${describeEntry(lastStep.entry)}` : 'Nothing to undo'}
+            disabled={!lastStep}
+            onClick={() => dispatch({ type: 'undo' })}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+            </svg>
+          </button>
+        </div>
       )}
 
       {drag && <DragLine drag={drag} color={PLAYER_LOOK[drag.fromId].color} />}

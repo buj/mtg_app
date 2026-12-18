@@ -111,7 +111,7 @@ describe('applyEffect', () => {
     expect(none).toEqual(start());
     const zero = run(start(), { type: 'applyEffect', playerIds: ['p1'], effect: 'life', delta: 0, timestamp: 0 });
     expect(zero).toEqual(start());
-    const floor = run(start(), { type: 'applyEffect', playerIds: ['p1'], effect: 'energy', delta: -1, timestamp: 0 });
+    const floor = run(start(), { type: 'applyEffect', playerIds: ['p1'], effect: 'poison', delta: -1, timestamp: 0 });
     expect(floor.history).toHaveLength(0);
   });
 

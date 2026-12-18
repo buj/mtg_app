@@ -8,14 +8,14 @@ export interface DragState {
   fromId: PlayerId;
   start: { x: number; y: number };
   current: { x: number; y: number };
-  /** The player under the finger; the dragging player themself only after leaving and coming back. */
+  /** The player under the finger; the dragging player themself for their own commander. */
   targetId: PlayerId | null;
 }
 
 export interface GestureCallbacks {
   /** A quick press on a player's life total. */
   onTap: (playerId: PlayerId) => void;
-  /** A drag from one player's section to another's, or out of one's own and back into it. */
+  /** A drag from one player's section to another's, or one that ends in the same section (own commander). */
   onCommanderDrag: (fromId: PlayerId, toId: PlayerId) => void;
   /** Several players were touched at once; listed in the order they were touched. */
   onGroup: (playerIds: PlayerId[]) => void;
@@ -26,8 +26,6 @@ interface Press {
   x: number;
   y: number;
   dragging: boolean;
-  /** Has the finger been anywhere but its own section since it went down? */
-  leftOrigin: boolean;
 }
 
 /** The player whose section is under a screen point (sections carry data-player-id). */
@@ -39,7 +37,7 @@ function playerAt(x: number, y: number): PlayerId | null {
 /**
  * Touch gestures on the players' life totals:
  * - tap: expand the player;
- * - drag to another player (or out of your own section and back): commander damage;
+ * - drag to another player (or end the drag in your own section): commander damage;
  * - touch two or more players at once, then lift: act on all of them.
  */
 export function usePlayerGestures(callbacks: GestureCallbacks) {
@@ -64,7 +62,7 @@ export function usePlayerGestures(callbacks: GestureCallbacks) {
       // A second finger on the same player adds nothing.
       if ([...presses.current.values()].some((p) => p.playerId === playerId)) return;
       e.currentTarget.setPointerCapture(e.pointerId);
-      presses.current.set(e.pointerId, { playerId, x: e.clientX, y: e.clientY, dragging: false, leftOrigin: false });
+      presses.current.set(e.pointerId, { playerId, x: e.clientX, y: e.clientY, dragging: false });
       const touched = new Set([...presses.current.values()].map((p) => p.playerId));
       if (touched.size >= 2 || groupRef.current.length > 0) {
         // Once a second player is touched this is a group gesture, not a drag.
@@ -77,13 +75,11 @@ export function usePlayerGestures(callbacks: GestureCallbacks) {
       if (!p || groupRef.current.length > 0) return;
       if (!p.dragging && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_THRESHOLD) return;
       p.dragging = true;
-      const over = playerAt(e.clientX, e.clientY);
-      if (over !== p.playerId) p.leftOrigin = true;
       setDrag({
         fromId: p.playerId,
         start: { x: p.x, y: p.y },
         current: { x: e.clientX, y: e.clientY },
-        targetId: over === p.playerId && !p.leftOrigin ? null : over,
+        targetId: playerAt(e.clientX, e.clientY),
       });
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => {
@@ -105,7 +101,7 @@ export function usePlayerGestures(callbacks: GestureCallbacks) {
         return;
       }
       const target = playerAt(e.clientX, e.clientY);
-      if (target && (target !== p.playerId || p.leftOrigin)) latest.current.onCommanderDrag(p.playerId, target);
+      if (target) latest.current.onCommanderDrag(p.playerId, target);
     },
     onPointerCancel: (e: PointerEvent<HTMLElement>) => {
       if (!presses.current.delete(e.pointerId)) return;

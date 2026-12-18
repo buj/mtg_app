@@ -39,6 +39,17 @@ test('expands a player to show counters only', async ({ page }) => {
   await expect(seat(page, 'p1').getByTitle('Poison')).toHaveText('☣1');
 });
 
+test('the expanded screen fills its space without needing to scroll', async ({ page }) => {
+  await lifeOf(page, 'p1').click();
+  const controls = page.getByTestId('expanded-controls');
+  await expect(controls).toBeVisible();
+  await page.waitForTimeout(500); // let the expand animation finish
+  const [c, s] = await Promise.all([controls.boundingBox(), page.getByTestId('counters-section').boundingBox()]);
+  // The counters section takes nearly all of the panel (the rest is the close button row).
+  expect((s!.width * s!.height) / (c!.width * c!.height)).toBeGreaterThan(0.75);
+  expect(await controls.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+});
+
 test('drags from one player to another for commander damage', async ({ page }) => {
   await dragBetween(page, lifeOf(page, 'p1'), lifeOf(page, 'p3'));
   const dialog = page.getByRole('dialog', { name: 'Commander damage' });
@@ -53,14 +64,11 @@ test('drags from one player to another for commander damage', async ({ page }) =
   await expect(seat(page, 'p3').getByTitle('Commander damage from Blue')).toHaveText('⚔3');
 });
 
-test('takes commander damage from your own commander by dragging out and back', async ({ page }) => {
-  const own = lifeOf(page, 'p1');
-  const a = (await own.boundingBox())!;
-  const b = (await lifeOf(page, 'p2').boundingBox())!;
+test('takes commander damage from your own commander by dragging within your own section', async ({ page }) => {
+  const a = (await lifeOf(page, 'p1').boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 });
-  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2, { steps: 5 });
+  await page.mouse.move(a.x + a.width / 2 + 40, a.y + a.height / 2 + 40, { steps: 4 });
   await page.mouse.up();
   const dialog = page.getByRole('dialog', { name: 'Commander damage' });
   await expect(dialog.getByText('own commander')).toBeVisible();
@@ -68,15 +76,6 @@ test('takes commander damage from your own commander by dragging out and back', 
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/38 life/);
   await expect(seat(page, 'p1').getByTitle('Commander damage from Blue (own commander)')).toHaveText('⚔2');
-});
-
-test('a drag that stays in its own section is not commander damage', async ({ page }) => {
-  const a = (await lifeOf(page, 'p1').boundingBox())!;
-  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(a.x + a.width / 2 + 40, a.y + a.height / 2 + 40, { steps: 4 });
-  await page.mouse.up();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 /** Touch several players' life totals with separate fingers at the same time, then lift. */
@@ -96,6 +95,9 @@ test('touching several players at once applies an effect to all of them', async 
   await touchTogether(page, ['p2', 'p3', 'p4']);
   const dialog = page.getByRole('dialog', { name: 'Affect players' });
   await expect(dialog).toBeVisible();
+  // Only life and the counters that make sense against other players are offered.
+  await expect(dialog.getByRole('button', { name: /Poison/ })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /Energy|Experience|Cmdr tax/ })).toHaveCount(0);
   await dialog.getByRole('button', { name: /Apply −1 life to 3 players/ }).click();
   await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/40 life/);
   for (const id of ['p2', 'p3', 'p4']) await expect(lifeOf(page, id)).toHaveAccessibleName(/39 life/);
@@ -120,12 +122,16 @@ test('the players in the effect dialog can be adjusted', async ({ page }) => {
   await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/39 life/);
 });
 
-test('undo and new game from the menu', async ({ page }) => {
+test('undo from the button next to the menu, and new game from the menu', async ({ page }) => {
+  const undo = page.getByRole('button', { name: 'Undo' });
+  await expect(undo).toBeDisabled();
   await page.getByRole('button', { name: 'Blue lose 1 life' }).click();
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: /^Undo/ }).click();
+  await expect(undo).toBeEnabled();
+  await undo.click();
   await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/40 life/);
+  await expect(undo).toBeDisabled();
 
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'New game…' }).click();
   await page.getByRole('button', { name: '3', exact: true }).click();
   await page.getByRole('button', { name: '30', exact: true }).click();

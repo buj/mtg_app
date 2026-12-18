@@ -10,14 +10,16 @@ interface Props {
   /** What the buttons change, for screen readers; defaults to a text `label`. */
   ariaLabel?: string;
   large?: boolean;
+  /** Grow to the height of the grid row it sits in (buttons scale up to a limit). */
+  fill?: boolean;
 }
 
-export function Stepper({ label, ariaLabel, value, onChange, step = 1, large }: Props) {
+export function Stepper({ label, ariaLabel, value, onChange, step = 1, large, fill }: Props) {
   const minus = useRepeatPress((n) => onChange(-n), step, step * 5);
   const plus = useRepeatPress(onChange, step, step * 5);
   const name = ariaLabel ?? (typeof label === 'string' ? label : 'value');
   return (
-    <div className={`${styles.row} ${large ? styles.large : ''}`}>
+    <div className={[styles.row, large && styles.large, fill && styles.fill].filter(Boolean).join(' ')}>
       <span className={styles.label}>{label}</span>
       <button className={styles.btn} aria-label={`Decrease ${name}`} {...minus}>
         −

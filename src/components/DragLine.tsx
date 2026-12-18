@@ -1,4 +1,4 @@
-import type { DragState } from '../hooks/useCommanderDrag';
+import type { DragState } from '../hooks/usePlayerGestures';
 import styles from './DragLine.module.css';
 
 /** The arrow drawn while dragging commander damage from one player to another. */

@@ -1,4 +1,5 @@
 import { COUNTER_BY_ID } from './counters';
+import { EFFECT_BY_ID } from './effects';
 import { PLAYER_LOOK } from './players';
 import type { LogEntry, PlayerId } from './types';
 
@@ -17,7 +18,7 @@ export function describeEntry(entry: LogEntry): string {
       const who = entry.sourceId === entry.playerId ? `${name(entry.playerId)} (own commander)` : `${name(entry.sourceId)} → ${name(entry.playerId)}`;
       return `${who}: ${signed(entry.delta)} commander damage (${entry.endTotal} total)`;
     }
-    case 'impactTremors':
-      return `Impact Tremors from ${name(entry.playerId)}: each opponent ${signed(entry.delta)} life`;
+    case 'effect':
+      return `${entry.playerIds.map(name).join(', ')}: ${signed(entry.delta)} ${EFFECT_BY_ID[entry.effect].label.toLowerCase()}`;
   }
 }

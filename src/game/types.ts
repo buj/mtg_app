@@ -5,6 +5,9 @@ export type { PlayerId };
 
 export type CounterId = 'poison' | 'energy' | 'experience' | 'rad' | 'tax';
 
+/** What a group effect changes: life, or one of the counters. */
+export type EffectId = 'life' | CounterId;
+
 export interface Player {
   id: PlayerId;
   life: number;
@@ -38,8 +41,8 @@ export type LogEntry =
       /** Total commander damage received from this source after the change. */
       endTotal: number;
     }
-  /** Every opponent of `playerId` lost life (named after the card Impact Tremors). */
-  | { kind: 'impactTremors'; timestamp: number; playerId: PlayerId; delta: number };
+  /** The same change applied to several players at once. */
+  | { kind: 'effect'; timestamp: number; playerIds: PlayerId[]; effect: EffectId; delta: number };
 
 /** One undoable step: the players as they were before the step, plus its log entry. */
 export interface HistoryItem {
@@ -59,6 +62,6 @@ export type GameAction =
   | { type: 'changeLife'; playerId: PlayerId; delta: number; timestamp: number }
   | { type: 'changeCounter'; playerId: PlayerId; counter: CounterId; delta: number; timestamp: number }
   | { type: 'commanderDamage'; sourceId: PlayerId; targetId: PlayerId; delta: number; timestamp: number }
-  /** Each opponent of `playerId` loses `amount` life; `playerId` is unaffected. */
-  | { type: 'impactTremors'; playerId: PlayerId; amount: number; timestamp: number }
+  /** Change life or a counter by `delta` for every listed player, as one undoable step. */
+  | { type: 'applyEffect'; playerIds: PlayerId[]; effect: EffectId; delta: number; timestamp: number }
   | { type: 'undo' };

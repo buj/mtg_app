@@ -26,6 +26,8 @@ export function createGame(settings: GameSettings, timestamp: number): GameState
 }
 
 function sameStream(a: LogEntry, b: LogEntry): boolean {
+  // Group effects are deliberate one-off steps: never merged.
+  if (a.kind === 'effect' || b.kind === 'effect') return false;
   if (a.kind !== b.kind || a.playerId !== b.playerId || b.timestamp - a.timestamp > COALESCE_MS) return false;
   if (a.kind === 'counter' && b.kind === 'counter') return a.counter === b.counter;
   if (a.kind === 'commander' && b.kind === 'commander') return a.sourceId === b.sourceId;
@@ -107,14 +109,23 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       });
     }
 
-    case 'impactTremors': {
-      if (action.amount === 0 || !state.players.some((p) => p.id === action.playerId)) return state;
-      const players = state.players.map((p) => (p.id === action.playerId ? p : { ...p, life: p.life - action.amount }));
+    case 'applyEffect': {
+      const affected = state.players.filter((p) => action.playerIds.includes(p.id));
+      if (affected.length === 0 || action.delta === 0) return state;
+      const { effect, delta } = action;
+      const players = state.players.map((p): Player => {
+        if (!affected.includes(p)) return p;
+        if (effect === 'life') return { ...p, life: p.life + delta };
+        const count = Math.max(0, p.counters[effect] + delta);
+        return count === p.counters[effect] ? p : { ...p, counters: { ...p.counters, [effect]: count } };
+      });
+      if (players.every((p, i) => p === state.players[i])) return state;
       return commit(state, players, {
-        kind: 'impactTremors',
+        kind: 'effect',
         timestamp: action.timestamp,
-        playerId: action.playerId,
-        delta: -action.amount,
+        playerIds: affected.map((p) => p.id),
+        effect,
+        delta,
       });
     }
 

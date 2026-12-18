@@ -92,12 +92,38 @@ describe('commander damage', () => {
   });
 });
 
-describe('impactTremors', () => {
-  it('reduces every opponent, including ones at 0 or below, but not the player', () => {
-    let s = run(start(), { type: 'changeLife', playerId: 'p4', delta: -40, timestamp: 0 });
-    s = run(s, { type: 'impactTremors', playerId: 'p1', amount: 1, timestamp: 10_000 });
-    expect(life(s)).toEqual([40, 39, 39, -1]);
-    expect(s.history.at(-1)?.entry).toMatchObject({ kind: 'impactTremors', playerId: 'p1', delta: -1 });
+describe('applyEffect', () => {
+  it('changes life for every listed player and nobody else', () => {
+    const s = run(start(), { type: 'applyEffect', playerIds: ['p2', 'p3', 'p4'], effect: 'life', delta: -1, timestamp: 0 });
+    expect(life(s)).toEqual([40, 39, 39, 39]);
+    expect(s.history.at(-1)?.entry).toMatchObject({ kind: 'effect', playerIds: ['p2', 'p3', 'p4'], effect: 'life', delta: -1 });
+  });
+
+  it('adds counters, and never takes them below zero', () => {
+    let s = run(start(), { type: 'applyEffect', playerIds: ['p1', 'p2'], effect: 'poison', delta: 2, timestamp: 0 });
+    expect(s.players.map((p) => p.counters.poison)).toEqual([2, 2, 0, 0]);
+    s = run(s, { type: 'applyEffect', playerIds: ['p1', 'p3'], effect: 'poison', delta: -5, timestamp: 10 });
+    expect(s.players.map((p) => p.counters.poison)).toEqual([0, 2, 0, 0]);
+  });
+
+  it('ignores unknown players and no-op effects', () => {
+    const none = run(start(), { type: 'applyEffect', playerIds: [], effect: 'life', delta: -1, timestamp: 0 });
+    expect(none).toEqual(start());
+    const zero = run(start(), { type: 'applyEffect', playerIds: ['p1'], effect: 'life', delta: 0, timestamp: 0 });
+    expect(zero).toEqual(start());
+    const floor = run(start(), { type: 'applyEffect', playerIds: ['p1'], effect: 'energy', delta: -1, timestamp: 0 });
+    expect(floor.history).toHaveLength(0);
+  });
+
+  it('is one undo step that is never merged with the next one', () => {
+    let s = run(
+      start(),
+      { type: 'applyEffect', playerIds: ['p2', 'p3'], effect: 'life', delta: -1, timestamp: 0 },
+      { type: 'applyEffect', playerIds: ['p2', 'p3'], effect: 'life', delta: -1, timestamp: 100 },
+    );
+    expect(s.history).toHaveLength(2);
+    s = run(s, { type: 'undo' });
+    expect(life(s)).toEqual([40, 39, 39, 40]);
   });
 });
 

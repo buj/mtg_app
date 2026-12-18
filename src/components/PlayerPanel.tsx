@@ -27,6 +27,8 @@ interface Props {
   onToggleExpand: () => void;
   isDropTarget: boolean;
   isDragSource: boolean;
+  /** Held down as part of a multi-touch group. */
+  isGrouped: boolean;
   isHighlighted: boolean;
   isChosen: boolean;
 }
@@ -77,6 +79,7 @@ export function PlayerPanel(props: Props) {
     styles[mode],
     props.isDropTarget && styles.dropTarget,
     props.isDragSource && styles.dragSource,
+    props.isGrouped && styles.grouped,
     props.isHighlighted && styles.highlighted,
   ]
     .filter(Boolean)
@@ -119,7 +122,7 @@ export function PlayerPanel(props: Props) {
           +
         </button>
       )}
-      {mode === 'expanded' && <ExpandedControls player={player} players={players} onClose={onToggleExpand} />}
+      {mode === 'expanded' && <ExpandedControls player={player} onClose={onToggleExpand} />}
     </div>
   );
 }

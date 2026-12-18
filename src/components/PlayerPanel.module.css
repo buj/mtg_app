@@ -103,6 +103,11 @@
   filter: brightness(1.25);
 }
 
+.grouped {
+  box-shadow: inset 0 0 0 4px var(--accent);
+  filter: brightness(1.25);
+}
+
 .highlighted {
   box-shadow: inset 0 0 0 6px white;
   filter: brightness(1.3);

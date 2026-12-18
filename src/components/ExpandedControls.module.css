@@ -43,34 +43,3 @@
   letter-spacing: 0.06em;
   opacity: 0.75;
 }
-
-.action {
-  padding: 0.7rem;
-  border-radius: 0.6rem;
-  background: rgb(255 255 255 / 0.16);
-  font-weight: 600;
-}
-
-.action:active {
-  background: rgb(255 255 255 / 0.3);
-}
-
-.opponent {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.swatch {
-  width: 0.8rem;
-  height: 0.8rem;
-  flex: none;
-  border-radius: 50%;
-  border: 1px solid white;
-}
-
-.hint {
-  margin: 0.2rem 0 0;
-  font-size: 0.75rem;
-  opacity: 0.7;
-}

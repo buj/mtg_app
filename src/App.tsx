@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { CommanderDamageDialog } from './components/CommanderDamageDialog';
 import { DragLine } from './components/DragLine';
+import { EffectDialog } from './components/EffectDialog';
 import { GameMenu } from './components/GameMenu';
 import { HistoryDialog } from './components/HistoryDialog';
 import { NewGameDialog } from './components/NewGameDialog';
@@ -9,7 +10,7 @@ import { Seat } from './components/Seat';
 import { gridTemplate, LAYOUTS } from './game/layouts';
 import { PLAYER_LOOK } from './game/players';
 import type { PlayerId } from './game/types';
-import { useCommanderDrag } from './hooks/useCommanderDrag';
+import { usePlayerGestures } from './hooks/usePlayerGestures';
 import { useRandomPicker } from './hooks/useRandomPicker';
 import { useWakeLock } from './hooks/useWakeLock';
 import { useGameDispatch, useGameState } from './state/context';
@@ -27,7 +28,13 @@ export default function App() {
   const [expanded, setExpanded] = useState<PlayerId | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [commander, setCommander] = useState<{ from: PlayerId; to: PlayerId } | null>(null);
-  const { drag, bind } = useCommanderDrag((from, to) => setCommander({ from, to }));
+  const [effectTargets, setEffectTargets] = useState<PlayerId[] | null>(null);
+  const toggleExpanded = (id: PlayerId) => setExpanded((e) => (e === id ? null : id));
+  const { drag, group, bind } = usePlayerGestures({
+    onTap: toggleExpanded,
+    onCommanderDrag: (from, to) => setCommander({ from, to }),
+    onGroup: setEffectTargets,
+  });
   const picker = useRandomPicker();
 
   const expandedIndex = players.findIndex((p) => p.id === expanded);
@@ -35,6 +42,14 @@ export default function App() {
   const byId = (id: PlayerId) => players.find((p) => p.id === id);
   const commanderSource = commander && byId(commander.from);
   const commanderTarget = commander && byId(commander.to);
+
+  // Face the one player who wasn't touched (most likely whoever is acting on
+  // everyone else), otherwise the player touched first.
+  const effectDialogRotation = (touched: PlayerId[]) => {
+    const untouched = players.filter((p) => !touched.includes(p.id));
+    const facing = untouched.length === 1 ? untouched[0].id : touched[0];
+    return layout.seats[players.findIndex((p) => p.id === facing)].rotation;
+  };
 
   return (
     <>
@@ -48,8 +63,9 @@ export default function App() {
               player={player}
               players={players}
               mode={expanded === null ? 'normal' : expanded === player.id ? 'expanded' : 'compact'}
-              dragHandlers={bind(player.id, () => setExpanded((e) => (e === player.id ? null : player.id)))}
-              onToggleExpand={() => setExpanded((e) => (e === player.id ? null : player.id))}
+              dragHandlers={bind(player.id)}
+              onToggleExpand={() => toggleExpanded(player.id)}
+              isGrouped={group.includes(player.id)}
               isDragSource={drag?.fromId === player.id}
               isDropTarget={drag?.targetId === player.id}
               isHighlighted={picker.highlight === player.id}
@@ -75,6 +91,14 @@ export default function App() {
           target={commanderTarget}
           rotation={layout.seats[players.indexOf(commanderTarget)].rotation}
           onClose={() => setCommander(null)}
+        />
+      )}
+
+      {effectTargets && (
+        <EffectDialog
+          initial={effectTargets}
+          rotation={effectDialogRotation(effectTargets)}
+          onClose={() => setEffectTargets(null)}
         />
       )}
 

@@ -34,7 +34,7 @@ export function CommanderDamageDialog({ source, target, rotation, onClose }: Pro
         label="Total"
         value={target.commanderDamage[source.id] ?? 0}
         onChange={(delta) =>
-          dispatch({ type: 'commanderDamage', sourceId: source.id, targetId: target.id, delta, at: Date.now() })
+          dispatch({ type: 'commanderDamage', sourceId: source.id, targetId: target.id, delta, timestamp: Date.now() })
         }
       />
       <p className={styles.muted}>

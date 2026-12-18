@@ -19,7 +19,8 @@ interface DragHandlers {
 
 interface Props {
   player: Player;
-  opponents: Player[];
+  /** Everyone in the game (in seat order), including this player. */
+  players: Player[];
   mode: PanelMode;
   /** Pointer handlers for tap-to-expand and drag-for-commander-damage. */
   dragHandlers: DragHandlers;
@@ -46,9 +47,9 @@ function useRecentDelta(value: number, ms = 2000) {
 }
 
 export function PlayerPanel(props: Props) {
-  const { player, opponents, mode, dragHandlers, onToggleExpand } = props;
+  const { player, players, mode, dragHandlers, onToggleExpand } = props;
   const dispatch = useGameDispatch();
-  const changeLife = (delta: number) => dispatch({ type: 'changeLife', playerId: player.id, delta, at: Date.now() });
+  const changeLife = (delta: number) => dispatch({ type: 'changeLife', playerId: player.id, delta, timestamp: Date.now() });
   const minus = useRepeatPress((n) => changeLife(-n), 1);
   const plus = useRepeatPress(changeLife, 1);
   const delta = useRecentDelta(player.life);
@@ -61,12 +62,12 @@ export function PlayerPanel(props: Props) {
       title: c.label,
       color: undefined as string | undefined,
     })),
-    ...opponents
+    ...players
       .filter((o) => (player.commanderDamage[o.id] ?? 0) > 0)
       .map((o) => ({
         key: o.id,
         text: `⚔${player.commanderDamage[o.id]}`,
-        title: `Commander damage from ${PLAYER_LOOK[o.id].label}`,
+        title: `Commander damage from ${PLAYER_LOOK[o.id].label}${o.id === player.id ? ' (own commander)' : ''}`,
         color: PLAYER_LOOK[o.id].color,
       })),
   ];
@@ -118,7 +119,7 @@ export function PlayerPanel(props: Props) {
           +
         </button>
       )}
-      {mode === 'expanded' && <ExpandedControls player={player} opponents={opponents} onClose={onToggleExpand} />}
+      {mode === 'expanded' && <ExpandedControls player={player} players={players} onClose={onToggleExpand} />}
     </div>
   );
 }

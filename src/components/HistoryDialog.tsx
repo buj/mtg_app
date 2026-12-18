@@ -24,7 +24,7 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
           {history
             .map((h, i) => (
               <li key={i}>
-                <time>{elapsed(h.entry.at - startedAt)}</time>
+                <time>{elapsed(h.entry.timestamp - startedAt)}</time>
                 {describeEntry(h.entry)}
               </li>
             ))

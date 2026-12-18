@@ -18,15 +18,15 @@ function emptyCounters(): Record<CounterId, number> {
   return Object.fromEntries(COUNTERS.map((c) => [c.id, 0])) as Record<CounterId, number>;
 }
 
-export function createGame(settings: GameSettings, at: number): GameState {
+export function createGame(settings: GameSettings, timestamp: number): GameState {
   const players = PLAYER_IDS.slice(0, LAYOUTS[settings.layout].playerCount).map(
     (id): Player => ({ id, life: settings.startingLife, counters: emptyCounters(), commanderDamage: {} }),
   );
-  return { settings, players, history: [], startedAt: at };
+  return { settings, players, history: [], startedAt: timestamp };
 }
 
 function sameStream(a: LogEntry, b: LogEntry): boolean {
-  if (a.kind !== b.kind || a.playerId !== b.playerId || b.at - a.at > COALESCE_MS) return false;
+  if (a.kind !== b.kind || a.playerId !== b.playerId || b.timestamp - a.timestamp > COALESCE_MS) return false;
   if (a.kind === 'counter' && b.kind === 'counter') return a.counter === b.counter;
   if (a.kind === 'commander' && b.kind === 'commander') return a.sourceId === b.sourceId;
   return true;
@@ -54,56 +54,56 @@ function updatePlayer(players: Player[], id: PlayerId, update: (p: Player) => Pl
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'newGame':
-      return createGame(action.settings, action.at);
+      return createGame(action.settings, action.timestamp);
 
     case 'changeLife': {
       const player = state.players.find((p) => p.id === action.playerId);
       if (!player || action.delta === 0) return state;
-      const value = player.life + action.delta;
-      const players = updatePlayer(state.players, player.id, (p) => ({ ...p, life: value }));
-      return commit(state, players, { kind: 'life', at: action.at, playerId: player.id, delta: action.delta, value });
+      const endTotal = player.life + action.delta;
+      const players = updatePlayer(state.players, player.id, (p) => ({ ...p, life: endTotal }));
+      return commit(state, players, { kind: 'life', timestamp: action.timestamp, playerId: player.id, delta: action.delta, endTotal });
     }
 
     case 'changeCounter': {
       const player = state.players.find((p) => p.id === action.playerId);
       if (!player) return state;
-      const value = Math.max(0, player.counters[action.counter] + action.delta);
-      const delta = value - player.counters[action.counter];
+      const endTotal = Math.max(0, player.counters[action.counter] + action.delta);
+      const delta = endTotal - player.counters[action.counter];
       if (delta === 0) return state;
       const players = updatePlayer(state.players, player.id, (p) => ({
         ...p,
-        counters: { ...p.counters, [action.counter]: value },
+        counters: { ...p.counters, [action.counter]: endTotal },
       }));
       return commit(state, players, {
         kind: 'counter',
-        at: action.at,
+        timestamp: action.timestamp,
         playerId: player.id,
         counter: action.counter,
         delta,
-        value,
+        endTotal,
       });
     }
 
     case 'commanderDamage': {
       const target = state.players.find((p) => p.id === action.targetId);
-      if (!target || action.sourceId === action.targetId) return state;
+      if (!target) return state;
       if (!state.players.some((p) => p.id === action.sourceId)) return state;
       const current = target.commanderDamage[action.sourceId] ?? 0;
-      const value = Math.max(0, current + action.delta);
-      const delta = value - current;
+      const endTotal = Math.max(0, current + action.delta);
+      const delta = endTotal - current;
       if (delta === 0) return state;
       const players = updatePlayer(state.players, target.id, (p) => ({
         ...p,
         life: p.life - delta,
-        commanderDamage: { ...p.commanderDamage, [action.sourceId]: value },
+        commanderDamage: { ...p.commanderDamage, [action.sourceId]: endTotal },
       }));
       return commit(state, players, {
         kind: 'commander',
-        at: action.at,
+        timestamp: action.timestamp,
         playerId: target.id,
         sourceId: action.sourceId,
         delta,
-        value,
+        endTotal,
       });
     }
 
@@ -112,7 +112,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const players = state.players.map((p) => (p.id === action.playerId ? p : { ...p, life: p.life - action.amount }));
       return commit(state, players, {
         kind: 'impactTremors',
-        at: action.at,
+        timestamp: action.timestamp,
         playerId: action.playerId,
         delta: -action.amount,
       });

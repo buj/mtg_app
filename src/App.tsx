@@ -46,7 +46,7 @@ export default function App() {
           <Seat key={`${startedAt}-${player.id}`} seat={layout.seats[i]} playerId={player.id}>
             <PlayerPanel
               player={player}
-              opponents={players.filter((p) => p.id !== player.id)}
+              players={players}
               mode={expanded === null ? 'normal' : expanded === player.id ? 'expanded' : 'compact'}
               dragHandlers={bind(player.id, () => setExpanded((e) => (e === player.id ? null : player.id)))}
               onToggleExpand={() => setExpanded((e) => (e === player.id ? null : player.id))}
@@ -94,7 +94,7 @@ export default function App() {
           current={settings}
           onClose={() => setDialog(null)}
           onStart={(s) => {
-            dispatch({ type: 'newGame', settings: s, at: Date.now() });
+            dispatch({ type: 'newGame', settings: s, timestamp: Date.now() });
             setExpanded(null);
             setDialog(null);
           }}

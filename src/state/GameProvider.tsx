@@ -4,7 +4,7 @@ import { createGame, DEFAULT_SETTINGS, gameReducer } from '../game/reducer';
 import type { GameState } from '../game/types';
 import { GameDispatchContext, GameStateContext } from './context';
 
-const STORAGE_KEY = 'mtg-life/game/v2';
+const STORAGE_KEY = 'mtg-life/game/v3';
 
 function load(): GameState {
   try {

@@ -7,13 +7,14 @@ import { Stepper } from './Stepper';
 
 interface Props {
   player: Player;
-  opponents: Player[];
+  /** Everyone in the game (in seat order), including this player. */
+  players: Player[];
   onClose: () => void;
 }
 
-export function ExpandedControls({ player, opponents, onClose }: Props) {
+export function ExpandedControls({ player, players, onClose }: Props) {
   const dispatch = useGameDispatch();
-  const at = () => Date.now();
+  const now = () => Date.now();
 
   return (
     <div className={styles.controls}>
@@ -28,11 +29,11 @@ export function ExpandedControls({ player, opponents, onClose }: Props) {
           large
           label="Life"
           value={player.life}
-          onChange={(delta) => dispatch({ type: 'changeLife', playerId: player.id, delta, at: at() })}
+          onChange={(delta) => dispatch({ type: 'changeLife', playerId: player.id, delta, timestamp: now() })}
         />
         <button
           className={styles.action}
-          onClick={() => dispatch({ type: 'impactTremors', playerId: player.id, amount: 1, at: at() })}
+          onClick={() => dispatch({ type: 'impactTremors', playerId: player.id, amount: 1, timestamp: now() })}
         >
           Each opponent loses 1
         </button>
@@ -47,7 +48,7 @@ export function ExpandedControls({ player, opponents, onClose }: Props) {
             value={player.counters[c.id]}
             step={c.step}
             onChange={(delta) =>
-              dispatch({ type: 'changeCounter', playerId: player.id, counter: c.id, delta, at: at() })
+              dispatch({ type: 'changeCounter', playerId: player.id, counter: c.id, delta, timestamp: now() })
             }
           />
         ))}
@@ -55,8 +56,9 @@ export function ExpandedControls({ player, opponents, onClose }: Props) {
 
       <section className={styles.section}>
         <h3>Commander damage taken</h3>
-        {opponents.map((o) => {
+        {players.map((o) => {
           const look = PLAYER_LOOK[o.id];
+          const own = o.id === player.id ? ' (own)' : '';
           return (
             <Stepper
               key={o.id}
@@ -64,12 +66,13 @@ export function ExpandedControls({ player, opponents, onClose }: Props) {
                 <span className={styles.opponent}>
                   <span className={styles.swatch} style={{ background: look.color }} />
                   {look.label}
+                  {own}
                 </span>
               }
-              ariaLabel={`commander damage from ${look.label}`}
+              ariaLabel={`commander damage from ${look.label}${own}`}
               value={player.commanderDamage[o.id] ?? 0}
               onChange={(delta) =>
-                dispatch({ type: 'commanderDamage', sourceId: o.id, targetId: player.id, delta, at: at() })
+                dispatch({ type: 'commanderDamage', sourceId: o.id, targetId: player.id, delta, timestamp: now() })
               }
             />
           );

@@ -10,11 +10,13 @@ export function describeEntry(entry: LogEntry): string {
   const name = (id: PlayerId) => PLAYER_LOOK[id].label;
   switch (entry.kind) {
     case 'life':
-      return `${name(entry.playerId)} ${signed(entry.delta)} life (${entry.value})`;
+      return `${name(entry.playerId)} ${signed(entry.delta)} life (${entry.endTotal})`;
     case 'counter':
-      return `${name(entry.playerId)} ${signed(entry.delta)} ${COUNTER_BY_ID[entry.counter].label.toLowerCase()} (${entry.value})`;
-    case 'commander':
-      return `${name(entry.sourceId)} → ${name(entry.playerId)}: ${signed(entry.delta)} commander damage (${entry.value} total)`;
+      return `${name(entry.playerId)} ${signed(entry.delta)} ${COUNTER_BY_ID[entry.counter].label.toLowerCase()} (${entry.endTotal})`;
+    case 'commander': {
+      const who = entry.sourceId === entry.playerId ? `${name(entry.playerId)} (own commander)` : `${name(entry.sourceId)} → ${name(entry.playerId)}`;
+      return `${who}: ${signed(entry.delta)} commander damage (${entry.endTotal} total)`;
+    }
     case 'impactTremors':
       return `Impact Tremors from ${name(entry.playerId)}: each opponent ${signed(entry.delta)} life`;
   }

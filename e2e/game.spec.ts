@@ -50,6 +50,15 @@ test('drags from one player to another for commander damage', async ({ page }) =
   await expect(seat(page, 'p3').getByTitle('Commander damage from Blue')).toHaveText('⚔3');
 });
 
+test('takes commander damage from your own commander', async ({ page }) => {
+  await lifeOf(page, 'p1').click();
+  await page.getByRole('button', { name: 'Increase commander damage from Blue (own)' }).click();
+  await page.getByRole('button', { name: 'Increase commander damage from Blue (own)' }).click();
+  await page.getByRole('button', { name: 'Close player controls' }).click();
+  await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/38 life/);
+  await expect(seat(page, 'p1').getByTitle('Commander damage from Blue (own commander)')).toHaveText('⚔2');
+});
+
 test('undo and new game from the menu', async ({ page }) => {
   await page.getByRole('button', { name: 'Blue lose 1 life' }).click();
   await page.getByRole('button', { name: 'Menu' }).click();

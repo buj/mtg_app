@@ -19,21 +19,27 @@ export interface GameSettings {
   startingLife: number;
 }
 
+/**
+ * A record of one change, for the history view and for merging quick repeats.
+ * `timestamp` is when the change happened (ms since the epoch); `endTotal` is
+ * the total the changed value ended on (e.g. the player's life after the change).
+ */
 export type LogEntry =
-  | { kind: 'life'; at: number; playerId: PlayerId; delta: number; value: number }
-  | { kind: 'counter'; at: number; playerId: PlayerId; counter: CounterId; delta: number; value: number }
+  | { kind: 'life'; timestamp: number; playerId: PlayerId; delta: number; endTotal: number }
+  | { kind: 'counter'; timestamp: number; playerId: PlayerId; counter: CounterId; delta: number; endTotal: number }
   | {
       kind: 'commander';
-      at: number;
+      timestamp: number;
       /** The player receiving the damage. */
       playerId: PlayerId;
+      /** The player whose commander dealt it; can be the same player. */
       sourceId: PlayerId;
       delta: number;
-      /** Total commander damage received from this source afterwards. */
-      value: number;
+      /** Total commander damage received from this source after the change. */
+      endTotal: number;
     }
   /** Every opponent of `playerId` lost life (named after the card Impact Tremors). */
-  | { kind: 'impactTremors'; at: number; playerId: PlayerId; delta: number };
+  | { kind: 'impactTremors'; timestamp: number; playerId: PlayerId; delta: number };
 
 /** One undoable step: the players as they were before the step, plus its log entry. */
 export interface HistoryItem {
@@ -49,10 +55,10 @@ export interface GameState {
 }
 
 export type GameAction =
-  | { type: 'newGame'; settings: GameSettings; at: number }
-  | { type: 'changeLife'; playerId: PlayerId; delta: number; at: number }
-  | { type: 'changeCounter'; playerId: PlayerId; counter: CounterId; delta: number; at: number }
-  | { type: 'commanderDamage'; sourceId: PlayerId; targetId: PlayerId; delta: number; at: number }
+  | { type: 'newGame'; settings: GameSettings; timestamp: number }
+  | { type: 'changeLife'; playerId: PlayerId; delta: number; timestamp: number }
+  | { type: 'changeCounter'; playerId: PlayerId; counter: CounterId; delta: number; timestamp: number }
+  | { type: 'commanderDamage'; sourceId: PlayerId; targetId: PlayerId; delta: number; timestamp: number }
   /** Each opponent of `playerId` loses `amount` life; `playerId` is unaffected. */
-  | { type: 'impactTremors'; playerId: PlayerId; amount: number; at: number }
+  | { type: 'impactTremors'; playerId: PlayerId; amount: number; timestamp: number }
   | { type: 'undo' };

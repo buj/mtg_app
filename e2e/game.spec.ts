@@ -363,6 +363,8 @@ test('undo from the button next to the menu, and new game from the menu', async 
   await expect(undo).toBeDisabled();
 
   await page.getByRole('button', { name: 'Menu' }).click();
+  // Undo lives next to the menu button, not in the menu.
+  await expect(page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: /Undo/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'New game…' }).click();
   // The whole dialog fits on the screen: nothing to scroll, and the action is in view.
   const newGame = page.getByRole('dialog', { name: 'New game' });

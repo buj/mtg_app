@@ -52,3 +52,26 @@
   letter-spacing: 0.06em;
   opacity: 0.75;
 }
+
+/* A button that fills its row of a section. */
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.6rem;
+  background: rgb(255 255 255 / 0.16);
+  font-weight: 700;
+}
+
+.action small {
+  font-weight: 400;
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+.action[data-pressed] {
+  background: rgb(255 255 255 / 0.3);
+}

@@ -96,6 +96,7 @@ test.describe('a held +/- button', () => {
     await expect(lifeOf(page, 'p1')).toHaveCSS('touch-action', 'none');
     await lifeOf(page, 'p1').click();
     await expect(page.getByRole('button', { name: 'Increase ☣ Poison' })).toHaveCSS('touch-action', 'none');
+    await expect(page.getByRole('button', { name: /Impact Tremors/ })).toHaveCSS('touch-action', 'none');
   });
 
   test('stops when its button is removed mid-press', async ({ page }) => {
@@ -236,7 +237,7 @@ test.describe('multi-touch with the +/- buttons', () => {
       await expect(dialog.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', on);
     }
     // The button did not do its own thing (+1 for Green).
-    await dialog.getByRole('button', { name: /Apply −1 life to 2 players/ }).click();
+    await dialog.getByRole('button', { name: /Apply 1 damage to 2 players/ }).click();
     await expect(lifeOf(page, 'p2')).toHaveAccessibleName(/39 life/);
     await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/39 life/);
   });
@@ -299,13 +300,91 @@ test.describe('multi-touch with the +/- buttons', () => {
   });
 });
 
-test('expands a player to show counters only', async ({ page }) => {
+test('the expanded screen has life and counters, but not commander damage', async ({ page }) => {
   await lifeOf(page, 'p1').click();
-  await page.getByRole('button', { name: 'Increase ☣ Poison' }).click();
-  await expect(page.getByRole('button', { name: 'Increase Life' })).toHaveCount(0);
+  const panel = page.getByTestId('expanded-controls');
+  await panel.getByRole('button', { name: 'Increase Life' }).click();
+  await panel.getByRole('button', { name: 'Increase ☣ Poison' }).click();
+  await expect(page.getByTestId('life-section').locator('output')).toHaveText('41');
   await expect(page.getByText('Commander damage taken')).toHaveCount(0);
   await page.getByRole('button', { name: 'Close player controls' }).click();
+  await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/41 life/);
   await expect(seat(page, 'p1').getByTitle('Poison')).toHaveText('☣1');
+});
+
+/** Touch these players' life totals at once with separate fingers, then lift. */
+async function touchTogetherAndLift(page: Page, ids: string[]) {
+  const f = await finger(page);
+  const points = await Promise.all(ids.map((id) => f.centre(lifeOf(page, id))));
+  await f.down(...points);
+  await f.up();
+}
+
+test.describe('Impact Tremors', () => {
+  test('a tap deals 1 damage to each other player, as one undo step', async ({ page }) => {
+    await lifeOf(page, 'p1').click();
+    await page.getByRole('button', { name: /Impact Tremors/ }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0); // a tap does not open anything
+    await page.getByRole('button', { name: 'Close player controls' }).click();
+    await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/40 life/);
+    for (const id of ['p2', 'p3', 'p4']) await expect(lifeOf(page, id)).toHaveAccessibleName(/39 life/);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    for (const id of ['p1', 'p2', 'p3', 'p4']) await expect(lifeOf(page, id)).toHaveAccessibleName(/40 life/);
+  });
+
+  test('holding it opens the multi-player window with the other players chosen', async ({ page }) => {
+    await lifeOf(page, 'p1').click();
+    await page.waitForTimeout(500); // let the expand animation finish before aiming at the button
+    const button = page.getByRole('button', { name: /Impact Tremors/ });
+    const box = (await button.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    const dialog = page.getByRole('dialog', { name: 'Affect players' });
+    await expect(dialog).toBeVisible({ timeout: 3000 });
+    await page.mouse.up();
+    for (const [name, on] of [['Blue', 'false'], ['Red', 'true'], ['Green', 'true'], ['Purple', 'true']]) {
+      await expect(dialog.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', on);
+    }
+    await expect(dialog.getByRole('button', { name: /^✸ Damage$/ })).toHaveAttribute('aria-pressed', 'true');
+    // Holding is not also a tap: nothing has happened yet.
+    await dialog.getByRole('button', { name: 'Increase amount' }).click();
+    await dialog.getByRole('button', { name: /Apply 2 damage to 3 players/ }).click();
+    await page.getByRole('button', { name: 'Close player controls' }).click();
+    await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/40 life/);
+    for (const id of ['p2', 'p3', 'p4']) await expect(lifeOf(page, id)).toHaveAccessibleName(/38 life/);
+  });
+});
+
+test.describe('the damage mode of the multi-player window', () => {
+  test('is the default, and damage is a plain amount that cannot go below 0', async ({ page }) => {
+    await touchTogetherAndLift(page, ['p2', 'p3', 'p4']);
+    const dialog = page.getByRole('dialog', { name: 'Affect players' });
+    await expect(dialog.getByRole('button', { name: /^✸ Damage$/ })).toHaveAttribute('aria-pressed', 'true');
+    const apply = dialog.getByRole('button', { name: /^Apply/ });
+    await expect(apply).toHaveText('Apply 1 damage to 3 players');
+    await dialog.getByRole('button', { name: 'Decrease amount' }).click();
+    await expect(apply).toHaveText('Apply 0 damage to 3 players');
+    await expect(apply).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Decrease amount' }).click(); // cannot go negative
+    await expect(apply).toHaveText('Apply 0 damage to 3 players');
+    for (let i = 0; i < 3; i++) await dialog.getByRole('button', { name: 'Increase amount' }).click();
+    await expect(apply).toHaveText('Apply 3 damage to 3 players');
+    await apply.click();
+    for (const id of ['p2', 'p3', 'p4']) await expect(lifeOf(page, id)).toHaveAccessibleName(/37 life/);
+    await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/40 life/);
+    await expect(page.getByRole('button', { name: 'Undo' })).toHaveAttribute('title', /Red, Green, Purple: −3 life/);
+  });
+
+  test('life mode is still signed, and switching modes resets the amount', async ({ page }) => {
+    await touchTogetherAndLift(page, ['p2', 'p3']);
+    const dialog = page.getByRole('dialog', { name: 'Affect players' });
+    await dialog.getByRole('button', { name: 'Increase amount' }).click(); // damage 2
+    await dialog.getByRole('button', { name: /^♥ Life$/ }).click();
+    await expect(dialog.getByRole('button', { name: /^Apply −1 life to 2 players/ })).toBeVisible();
+    for (let i = 0; i < 3; i++) await dialog.getByRole('button', { name: 'Increase amount' }).click(); // −1 → +2
+    await dialog.getByRole('button', { name: /^Apply \+2 life to 2 players/ }).click();
+    await expect(lifeOf(page, 'p2')).toHaveAccessibleName(/42 life/);
+  });
 });
 
 test('the expanded screen fills its space without needing to scroll', async ({ page }) => {
@@ -313,9 +392,14 @@ test('the expanded screen fills its space without needing to scroll', async ({ p
   const controls = page.getByTestId('expanded-controls');
   await expect(controls).toBeVisible();
   await page.waitForTimeout(500); // let the expand animation finish
-  const [c, s] = await Promise.all([controls.boundingBox(), page.getByTestId('counters-section').boundingBox()]);
-  // The counters section takes nearly all of the panel (the rest is the close button row).
-  expect((s!.width * s!.height) / (c!.width * c!.height)).toBeGreaterThan(0.75);
+  const [c, life, counters] = await Promise.all([
+    controls.boundingBox(),
+    page.getByTestId('life-section').boundingBox(),
+    page.getByTestId('counters-section').boundingBox(),
+  ]);
+  // The sections tile nearly all of the panel (the rest is the close button row).
+  const area = (b: { width: number; height: number }) => b.width * b.height;
+  expect((area(life!) + area(counters!)) / area(c!)).toBeGreaterThan(0.75);
   expect(await controls.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
 });
 
@@ -367,7 +451,7 @@ test('touching several players at once applies an effect to all of them', async 
   // Only life and the counters that make sense against other players are offered.
   await expect(dialog.getByRole('button', { name: /Poison/ })).toBeVisible();
   await expect(dialog.getByRole('button', { name: /Energy|Experience|Cmdr tax/ })).toHaveCount(0);
-  await dialog.getByRole('button', { name: /Apply −1 life to 3 players/ }).click();
+  await dialog.getByRole('button', { name: /Apply 1 damage to 3 players/ }).click();
   await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/40 life/);
   for (const id of ['p2', 'p3', 'p4']) await expect(lifeOf(page, id)).toHaveAccessibleName(/39 life/);
 
@@ -385,7 +469,7 @@ test('the players in the effect dialog can be adjusted', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Affect players' });
   await dialog.getByRole('button', { name: 'Green' }).click();
   await dialog.getByRole('button', { name: 'Blue' }).click();
-  await dialog.getByRole('button', { name: /Apply −1 life to 2 players/ }).click();
+  await dialog.getByRole('button', { name: /Apply 1 damage to 2 players/ }).click();
   await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/40 life/);
   await expect(lifeOf(page, 'p2')).toHaveAccessibleName(/39 life/);
   await expect(lifeOf(page, 'p3')).toHaveAccessibleName(/39 life/);

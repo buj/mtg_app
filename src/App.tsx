@@ -70,6 +70,7 @@ export default function App() {
               mode={expanded === null ? 'normal' : expanded === player.id ? 'expanded' : 'compact'}
               dragHandlers={bind(player.id)}
               onToggleExpand={() => toggleExpanded(player.id)}
+              onEffect={setEffectTargets}
               isGrouped={group.includes(player.id)}
               isDragSource={drag?.fromId === player.id}
               isDropTarget={drag?.targetId === player.id}

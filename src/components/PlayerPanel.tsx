@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import { COUNTERS } from '../game/counters';
 import { signed } from '../game/log';
 import { PLAYER_LOOK } from '../game/players';
-import type { Player } from '../game/types';
+import type { Player, PlayerId } from '../game/types';
 import { useGameDispatch } from '../state/context';
 import { ExpandedControls } from './ExpandedControls';
 import { RepeatButton } from './RepeatButton';
@@ -23,6 +23,8 @@ interface Props {
   /** Pointer handlers for tap-to-expand and drag-for-commander-damage. */
   dragHandlers: DragHandlers;
   onToggleExpand: () => void;
+  /** Open the window to apply an effect to these players. */
+  onEffect: (playerIds: PlayerId[]) => void;
   isDropTarget: boolean;
   isDragSource: boolean;
   /** Held down as part of a multi-touch group. */
@@ -47,7 +49,7 @@ function useRecentDelta(value: number, ms = 2000) {
 }
 
 export function PlayerPanel(props: Props) {
-  const { player, players, mode, dragHandlers, onToggleExpand } = props;
+  const { player, players, mode, dragHandlers, onToggleExpand, onEffect } = props;
   const dispatch = useGameDispatch();
   const changeLife = (delta: number) => dispatch({ type: 'changeLife', playerId: player.id, delta, timestamp: Date.now() });
   const delta = useRecentDelta(player.life);
@@ -135,7 +137,14 @@ export function PlayerPanel(props: Props) {
           +
         </RepeatButton>
       )}
-      {mode === 'expanded' && <ExpandedControls player={player} onClose={onToggleExpand} />}
+      {mode === 'expanded' && (
+        <ExpandedControls
+          player={player}
+          opponents={players.filter((p) => p.id !== player.id)}
+          onEffect={onEffect}
+          onClose={onToggleExpand}
+        />
+      )}
     </div>
   );
 }

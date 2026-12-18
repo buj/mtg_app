@@ -1,6 +1,6 @@
 /* The press registry holds the pointer for the whole press, so the browser must
    not take the touch over (to scroll or zoom) when the finger drifts: that would
    cancel the press. Part of what makes this a press element. */
-.repeatButton {
+.pressButton {
   touch-action: none;
 }

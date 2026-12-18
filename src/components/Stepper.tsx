@@ -7,6 +7,8 @@ interface Props {
   value: ReactNode;
   onChange: (delta: number) => void;
   step?: number;
+  /** How much one repeat of a held button changes the value; default five taps' worth. */
+  holdStep?: number;
   /** What the buttons change, for screen readers; defaults to a text `label`. */
   ariaLabel?: string;
   large?: boolean;
@@ -14,7 +16,7 @@ interface Props {
   fill?: boolean;
 }
 
-export function Stepper({ label, ariaLabel, value, onChange, step = 1, large, fill }: Props) {
+export function Stepper({ label, ariaLabel, value, onChange, step = 1, holdStep = step * 5, large, fill }: Props) {
   const name = ariaLabel ?? (typeof label === 'string' ? label : 'value');
   return (
     <div className={[styles.row, large && styles.large, fill && styles.fill].filter(Boolean).join(' ')}>
@@ -24,7 +26,7 @@ export function Stepper({ label, ariaLabel, value, onChange, step = 1, large, fi
         aria-label={`Decrease ${name}`}
         onStep={(n) => onChange(-n)}
         step={step}
-        holdStep={step * 5}
+        holdStep={holdStep}
       >
         −
       </RepeatButton>
@@ -34,7 +36,7 @@ export function Stepper({ label, ariaLabel, value, onChange, step = 1, large, fi
         aria-label={`Increase ${name}`}
         onStep={onChange}
         step={step}
-        holdStep={step * 5}
+        holdStep={holdStep}
       >
         +
       </RepeatButton>

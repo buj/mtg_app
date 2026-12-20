@@ -1,0 +1,24 @@
+/** A sound clip: a stretch of a YouTube video, played for its sound. */
+export interface Meme {
+  id: string;
+  title: string;
+  /** Who made it, shown under the title. */
+  by: string;
+  videoId: string;
+  /** Where the clip starts and ends in the video, in seconds. */
+  start: number;
+  end: number;
+}
+
+export const MEMES: Meme[] = [
+  {
+    id: 'wake-me-up-before-you-combo',
+    title: 'Wake Me Up Before You Combo',
+    by: 'MTGRemy',
+    // https://youtu.be/5nwtHai3fMc: the chorus, from "Wake me up before you combo"
+    // to "wake me up when I die".
+    videoId: '5nwtHai3fMc',
+    start: 44,
+    end: 66,
+  },
+];

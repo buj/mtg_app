@@ -558,7 +558,7 @@ test.describe('memes', () => {
     await again.click();
     await expect(pause).toBeVisible();
     const seeks = (await page.evaluate(() => (window as any).__yt.calls as string[])).filter((c) => c.startsWith('seek'));
-    expect(seeks).toEqual(['seek 29.75', 'seek 29.75']); // once on load, once on replay
+    expect(seeks).toEqual(['seek 36.6', 'seek 36.6']); // once on load, once on replay
 
     await dialog.getByRole('button', { name: 'Close' }).click();
     expect(await page.evaluate(() => (window as any).__yt.calls.at(-1))).toBe('destroy');

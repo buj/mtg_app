@@ -516,7 +516,7 @@ test.describe('memes', () => {
     window.__yt = { calls: [] };
     window.YT = { Player: class {
       constructor(el, opts) {
-        this.opts = opts; this.t = opts.playerVars.start; this.state = -1;
+        this.opts = opts; this.t = 0; this.state = -1;
         const frame = document.createElement('iframe'); frame.title = 'fake player';
         el.replaceWith(frame); this.frame = frame;
         window.__yt.player = this;
@@ -557,7 +557,8 @@ test.describe('memes', () => {
     await expect(again).toBeVisible({ timeout: 5000 });
     await again.click();
     await expect(pause).toBeVisible();
-    expect(await page.evaluate(() => (window as any).__yt.calls)).toContain(`seek ${vars.playerVars.start}`);
+    const seeks = (await page.evaluate(() => (window as any).__yt.calls as string[])).filter((c) => c.startsWith('seek'));
+    expect(seeks).toEqual(['seek 36.5', 'seek 36.5']); // once on load, once on replay
 
     await dialog.getByRole('button', { name: 'Close' }).click();
     expect(await page.evaluate(() => (window as any).__yt.calls.at(-1))).toBe('destroy');

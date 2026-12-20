@@ -5,7 +5,7 @@ export interface Meme {
   /** Who made it, shown under the title. */
   by: string;
   videoId: string;
-  /** Where the clip starts and ends in the video, in seconds. */
+  /** Where the clip starts and ends in the video, in seconds (fractions allowed). */
   start: number;
   end: number;
 }
@@ -18,7 +18,7 @@ export const MEMES: Meme[] = [
     // https://youtu.be/5nwtHai3fMc: the chorus, from "Wake me up before you combo"
     // to "wake me up when I die".
     videoId: '5nwtHai3fMc',
-    start: 36,
+    start: 36.5,
     end: 64,
   },
 ];

@@ -33,9 +33,6 @@ function MemePlayer({ meme }: { meme: Meme }) {
           width: '100%',
           height: '100%',
           playerVars: {
-            start: meme.start,
-            end: meme.end,
-            autoplay: 1,
             controls: 0,
             disablekb: 1,
             fs: 0,
@@ -46,6 +43,9 @@ function MemePlayer({ meme }: { meme: Meme }) {
             onReady: (e) => {
               if (cancelled) return;
               player.current = e.target;
+              // YouTube's own start/end parameters take whole seconds only, so the clip
+              // is cut by seeking, and ended by the timer below.
+              e.target.seekTo(meme.start, true);
               e.target.playVideo();
             },
             onStateChange: (e) => {
@@ -68,8 +68,8 @@ function MemePlayer({ meme }: { meme: Meme }) {
     };
   }, [meme]);
 
-  // Follow the playhead, and stop at the clip's end ourselves: YouTube honours
-  // `end` only for the first play, not after a seek back to the start.
+  // Follow the playhead, and stop at the clip's end ourselves (YouTube's `end`
+  // is in whole seconds, and ignored after a seek back to the start).
   useEffect(() => {
     if (status !== 'playing') return;
     const tick = setInterval(() => {
@@ -81,7 +81,7 @@ function MemePlayer({ meme }: { meme: Meme }) {
         p.pauseVideo();
         setStatus('ended');
       }
-    }, 200);
+    }, 50);
     return () => clearInterval(tick);
   }, [status, meme]);
 

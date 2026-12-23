@@ -560,6 +560,12 @@ test.describe('memes', () => {
     const seeks = (await page.evaluate(() => (window as any).__yt.calls as string[])).filter((c) => c.startsWith('seek'));
     expect(seeks).toEqual(['seek 36.6', 'seek 36.6']); // once on load, once on replay
 
+    // The bar seeks: setting it 10 s in jumps there, relative to the clip's own start.
+    const start = 36.6;
+    await dialog.getByRole('slider', { name: 'Position in the clip' }).fill('10');
+    const jumped = await page.evaluate(() => (window as any).__yt.calls.filter((c: string) => c.startsWith('seek')).at(-1));
+    expect(Number(jumped.slice(5))).toBeCloseTo(start + 10, 2);
+
     // Another clip replaces the first, and it starts where its own cut starts.
     await dialog.getByRole('button', { name: /Genie in a Bottle/ }).click();
     await expect(pause).toBeVisible();

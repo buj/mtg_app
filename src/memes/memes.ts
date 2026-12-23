@@ -19,13 +19,13 @@ export const MEMES: Meme[] = [
     // to "wake me up when I die".
     videoId: '5nwtHai3fMc',
     start: 36.6,
-    end: 70.5,
+    end: 70.6,
   },
   {
     id: 'genie-in-a-bottle',
     title: 'Genie in a Bottle',
     videoId: 'FCvxbuOiO_c',
     start: 40,
-    end: 73,
+    end: 73.5,
   },
 ];

@@ -19,6 +19,7 @@ function MemePlayer({ meme }: { meme: Meme }) {
   const [status, setStatus] = useState<Status>('loading');
   const [time, setTime] = useState(meme.start);
   const length = meme.end - meme.start;
+  const scrubbing = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +77,7 @@ function MemePlayer({ meme }: { meme: Meme }) {
       const p = player.current;
       if (!p) return;
       const t = p.getCurrentTime();
-      setTime(Math.min(t, meme.end));
+      if (!scrubbing.current) setTime(Math.min(t, meme.end));
       if (t >= meme.end) {
         p.pauseVideo();
         setStatus('ended');
@@ -97,6 +98,17 @@ function MemePlayer({ meme }: { meme: Meme }) {
       }
       p.playVideo();
     }
+  };
+
+  // Jump to a point in the clip (an offset in seconds from its start).
+  const seek = (offset: number, final: boolean) => {
+    const p = player.current;
+    if (!p) return;
+    const t = meme.start + Math.min(length, Math.max(0, offset));
+    setTime(t);
+    p.seekTo(t, final);
+    // After the end, the next play continues from here instead of restarting.
+    if (status === 'ended' && t < meme.end) setStatus('paused');
   };
 
   const progress = Math.min(1, Math.max(0, (time - meme.start) / length));
@@ -129,7 +141,24 @@ function MemePlayer({ meme }: { meme: Meme }) {
         </button>
         <div className={styles.timeline}>
           <div className={styles.track}>
-            <div className={styles.fill} style={{ width: `${progress * 100}%` }} />
+            <div className={styles.fill} style={{ width: `calc(0.5rem + (100% - 1rem) * ${progress})` }} /* ends under the slider's thumb */ />
+            <input
+              className={styles.seek}
+              type="range"
+              aria-label="Position in the clip"
+              min={0}
+              max={length}
+              step={0.01}
+              value={time - meme.start}
+              disabled={status === 'loading' || status === 'error'}
+              onPointerDown={() => (scrubbing.current = true)}
+              onPointerUp={(e) => {
+                scrubbing.current = false;
+                seek(Number(e.currentTarget.value), true);
+              }}
+              onPointerCancel={() => (scrubbing.current = false)}
+              onChange={(e) => seek(Number(e.target.value), !scrubbing.current)}
+            />
           </div>
           <span className={styles.time}>
             {status === 'error'

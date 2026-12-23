@@ -4,6 +4,7 @@ import { DragLine } from './components/DragLine';
 import { EffectDialog } from './components/EffectDialog';
 import { GameMenu } from './components/GameMenu';
 import { HistoryDialog } from './components/HistoryDialog';
+import { MemesDialog } from './components/MemesDialog';
 import { NewGameDialog } from './components/NewGameDialog';
 import { PlayerPanel } from './components/PlayerPanel';
 import { SetLifeDialog } from './components/SetLifeDialog';
@@ -18,7 +19,7 @@ import { useWakeLock } from './hooks/useWakeLock';
 import { useGameDispatch, useGameState } from './state/context';
 import styles from './App.module.css';
 
-type Dialog = 'menu' | 'newGame' | 'history' | null;
+type Dialog = 'menu' | 'newGame' | 'history' | 'memes' | null;
 
 export default function App() {
   useWakeLock();
@@ -88,6 +89,13 @@ export default function App() {
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>
+          <button className={styles.roundButton} aria-label="Memes" onClick={() => setDialog('memes')}>
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M9 18V5l11-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="17" cy="16" r="3" />
+            </svg>
+          </button>
           <button
             className={styles.roundButton}
             aria-label="Undo"
@@ -153,6 +161,7 @@ export default function App() {
         />
       )}
       {dialog === 'history' && <HistoryDialog onClose={() => setDialog(null)} />}
+      {dialog === 'memes' && <MemesDialog onClose={() => setDialog(null)} />}
     </>
   );
 }

@@ -26,6 +26,10 @@ progressive web app (PWA): install it to your home screen and it works offline.
   (a signed change, for gains too), and the counters that make sense against others
   (poison, rad). The whole change is one undo step.
 - **Undo** (the curved arrow in the middle of the screen): reverts the last step.
+- **Memes** (the music note in the middle): a list of sound clips from YouTube. Tap
+  one to play it, with play/pause; it stops at the end of the clip and can be played
+  again. Clips need a connection. Add more in `src/memes/memes.ts` (video id plus
+  start and end in seconds).
 - **Menu** (the button next to it): new game (player count, seating layout,
   starting life), pick a random player (highlighted for a few seconds), and history.
 

@@ -516,3 +516,71 @@ test('a random pick highlights one player at once, without saying what it is for
   // And the highlight goes away by itself.
   await expect(page.locator('[data-picked]')).toHaveCount(0, { timeout: 6000 });
 });
+
+test.describe('memes', () => {
+  // A stand-in for the YouTube IFrame Player API, so the test needs no network.
+  // Its clock moves 1 s of video for every 100 ms of real time while playing.
+  const fakeYouTube = `
+    window.__yt = { calls: [] };
+    window.YT = { Player: class {
+      constructor(el, opts) {
+        this.opts = opts; this.t = 0; this.state = -1;
+        const frame = document.createElement('iframe'); frame.title = 'fake player';
+        el.replaceWith(frame); this.frame = frame;
+        window.__yt.player = this;
+        setTimeout(() => opts.events.onReady({ target: this }), 50);
+      }
+      set(state) { this.state = state; this.opts.events.onStateChange({ data: state, target: this }); }
+      playVideo() { window.__yt.calls.push('play'); this.at = Date.now(); this.set(1); }
+      pauseVideo() { window.__yt.calls.push('pause'); this.t = this.getCurrentTime(); this.set(2); }
+      seekTo(s) { window.__yt.calls.push('seek ' + s); this.t = s; this.at = Date.now(); }
+      getCurrentTime() { return this.state === 1 ? this.t + (Date.now() - this.at) / 100 : this.t; }
+      destroy() { window.__yt.calls.push('destroy'); this.frame.remove(); }
+    } };
+    window.onYouTubeIframeAPIReady();
+  `;
+
+  test.beforeEach(async ({ page }) => {
+    await page.route('https://www.youtube.com/iframe_api', (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: fakeYouTube }),
+    );
+  });
+
+  test('plays a clip from the list, pauses it, and stops at the clip end', async ({ page }) => {
+    await page.getByRole('button', { name: 'Memes' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Memes' });
+    await dialog.getByRole('button', { name: /Wake Me Up Before You Combo/ }).click();
+
+    const pause = dialog.getByRole('button', { name: 'Pause' });
+    await expect(pause).toBeVisible();
+    const vars = await page.evaluate(() => (window as any).__yt.player.opts);
+    expect(vars.videoId).toBe('5nwtHai3fMc');
+
+    await pause.click();
+    await expect(dialog.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Play', exact: true }).click();
+
+    // The fake runs at 10x, so the ~20 s clip ends in about 2 s.
+    const again = dialog.getByRole('button', { name: 'Play again' });
+    await expect(again).toBeVisible({ timeout: 5000 });
+    await again.click();
+    await expect(pause).toBeVisible();
+    const seeks = (await page.evaluate(() => (window as any).__yt.calls as string[])).filter((c) => c.startsWith('seek'));
+    expect(seeks).toEqual(['seek 36.6', 'seek 36.6']); // once on load, once on replay
+
+    // The bar seeks: setting it 10 s in jumps there, relative to the clip's own start.
+    const start = 36.6;
+    await dialog.getByRole('slider', { name: 'Position in the clip' }).fill('10');
+    const jumped = await page.evaluate(() => (window as any).__yt.calls.filter((c: string) => c.startsWith('seek')).at(-1));
+    expect(Number(jumped.slice(5))).toBeCloseTo(start + 10, 2);
+
+    // Another clip replaces the first, and it starts where its own cut starts.
+    await dialog.getByRole('button', { name: /Genie in a Bottle/ }).click();
+    await expect(pause).toBeVisible();
+    expect(await page.evaluate(() => (window as any).__yt.player.opts.videoId)).toBe('FCvxbuOiO_c');
+    expect(await page.evaluate(() => (window as any).__yt.calls.filter((c: string) => c.startsWith('seek')).at(-1))).toBe('seek 40');
+
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    expect(await page.evaluate(() => (window as any).__yt.calls.at(-1))).toBe('destroy');
+  });
+});

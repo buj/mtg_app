@@ -58,3 +58,37 @@ button:disabled {
   outline: 3px solid var(--accent);
   outline-offset: -3px;
 }
+
+/* Player patterns: a translucent overlay on the player's colour, so players stay
+   distinguishable without relying on colour alone. Elements opt in with data-pattern
+   and must set background-color (not the background shorthand). */
+[data-pattern] {
+  --pat-ink: rgb(255 255 255 / 0.2);
+  --pat-size: 14px;
+}
+[data-pattern='dots'] {
+  --pat-ink: rgb(255 255 255 / 0.28);
+  background-image: radial-gradient(circle, var(--pat-ink) 28%, transparent 32%);
+  background-size: var(--pat-size) var(--pat-size);
+}
+[data-pattern='stripes'] {
+  background-image: repeating-linear-gradient(45deg, var(--pat-ink) 0 4px, transparent 4px 12px);
+}
+[data-pattern='grid'] {
+  background-image:
+    linear-gradient(var(--pat-ink) 2px, transparent 2px),
+    linear-gradient(90deg, var(--pat-ink) 2px, transparent 2px);
+  background-size: var(--pat-size) var(--pat-size);
+}
+[data-pattern='vertical'] {
+  background-image: repeating-linear-gradient(90deg, var(--pat-ink) 0 3px, transparent 3px 10px);
+}
+[data-pattern='checks'] {
+  background-image:
+    linear-gradient(45deg, var(--pat-ink) 25%, transparent 25% 75%, var(--pat-ink) 75%),
+    linear-gradient(45deg, var(--pat-ink) 25%, transparent 25% 75%, var(--pat-ink) 75%);
+  background-size: calc(var(--pat-size) * 1.5) calc(var(--pat-size) * 1.5);
+  background-position:
+    0 0,
+    calc(var(--pat-size) * 0.75) calc(var(--pat-size) * 0.75);
+}

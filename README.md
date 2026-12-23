@@ -68,6 +68,7 @@ Adding a layout means adding one entry there.
 
 ## Deploying
 
-`.github/workflows/ci.yml` runs the checks on every push and pull request. On `main`
-it then builds the site and force-pushes it to the `gh-pages` branch. Deployment is
+`.github/workflows/ci.yml` runs the checks on every push and pull request. To deploy, run the
+workflow by hand (Actions tab → CI → Run workflow, choosing the branch); after the
+checks pass it builds the site and force-pushes it to the `gh-pages` branch. Deployment is
 that branch, not GitHub Actions Pages; serve `gh-pages` however you like.

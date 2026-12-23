@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Run this by hand (Actions tab -> CI -> Run workflow, pick a branch) to deploy it.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,7 +27,7 @@ jobs:
 
   deploy:
     # Deploys by pushing the built site to the gh-pages branch (not via GitHub Actions Pages).
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch'
     needs: test
     runs-on: ubuntu-latest
     permissions:

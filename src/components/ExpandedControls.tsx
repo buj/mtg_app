@@ -22,7 +22,7 @@ export function ExpandedControls({ player, opponents, onEffect, onClose }: Props
   const impactTremors = () => {
     // 1 damage to each other player.
     const { effect, delta } = EFFECT_CHOICE_BY_ID.damage.change(1);
-    dispatch({ type: 'applyEffect', playerIds: opponents.map((o) => o.id), effect, delta, timestamp: Date.now() });
+    dispatch({ type: 'applyEffect', playerIds: opponents.map((o) => o.id), effect, delta, timestamp: Date.now(), mergeable: true });
   };
 
   return (

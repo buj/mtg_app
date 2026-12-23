@@ -44,7 +44,7 @@ export type LogEntry =
   /** A life total typed in directly; `delta` is how far it moved. */
   | { kind: 'setLife'; timestamp: number; playerId: PlayerId; delta: number; endTotal: number }
   /** The same change applied to several players at once. */
-  | { kind: 'effect'; timestamp: number; playerIds: PlayerId[]; effect: EffectId; delta: number };
+  | { kind: 'effect'; timestamp: number; playerIds: PlayerId[]; effect: EffectId; delta: number; /** Quick taps of the same effect on the same players merge into one step. */ mergeable?: boolean };
 
 /** One undoable step: the players as they were before the step, plus its log entry. */
 export interface HistoryItem {
@@ -67,5 +67,5 @@ export type GameAction =
   | { type: 'changeCounter'; playerId: PlayerId; counter: CounterId; delta: number; timestamp: number }
   | { type: 'commanderDamage'; sourceId: PlayerId; targetId: PlayerId; delta: number; timestamp: number }
   /** Change life or a counter by `delta` for every listed player, as one undoable step. */
-  | { type: 'applyEffect'; playerIds: PlayerId[]; effect: EffectId; delta: number; timestamp: number }
+  | { type: 'applyEffect'; playerIds: PlayerId[]; effect: EffectId; delta: number; timestamp: number; mergeable?: boolean }
   | { type: 'undo' };

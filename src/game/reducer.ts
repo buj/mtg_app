@@ -26,7 +26,17 @@ export function createGame(settings: GameSettings, timestamp: number): GameState
 }
 
 function sameStream(a: LogEntry, b: LogEntry): boolean {
-  // Group effects and typed-in totals are deliberate one-off steps: never merged.
+  // Quick repeats of a one-tap effect (e.g. Impact Tremors) on the same players merge.
+  if (a.kind === 'effect' && b.kind === 'effect') {
+    return (
+      !!a.mergeable &&
+      !!b.mergeable &&
+      a.effect === b.effect &&
+      a.playerIds.join() === b.playerIds.join() &&
+      b.timestamp - a.timestamp <= COALESCE_MS
+    );
+  }
+  // Other group effects and typed-in totals are deliberate one-off steps: never merged.
   const deliberate = (e: LogEntry) => e.kind === 'effect' || e.kind === 'setLife';
   if (deliberate(a) || deliberate(b)) return false;
   if (a.kind !== b.kind || a.playerId !== b.playerId || b.timestamp - a.timestamp > COALESCE_MS) return false;
@@ -140,6 +150,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         playerIds: affected.map((p) => p.id),
         effect,
         delta,
+        mergeable: action.mergeable,
       });
     }
 

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { PLAYER_IDS, type PlayerId } from '../game/players';
 import { usePressRegistry } from '../state/pressContext';
+import type { LeaseEnd } from './pointerLease';
+import type { Touch } from './pressRegistry';
 
 /** Movement (px) before a press counts as a drag rather than a tap. */
-const DRAG_THRESHOLD = 12;
+export const DRAG_THRESHOLD = 12;
 /** How long a press must stay put to count as a hold. */
 const LONG_PRESS_MS = 600;
 
@@ -13,6 +15,13 @@ export interface DragState {
   current: { x: number; y: number };
   /** The player under the finger; the dragging player themself for their own commander. */
   targetId: PlayerId | null;
+}
+
+/** How a +/- button reports a press that turned into a drag, so it can act like a drag from the life total. */
+export interface ButtonDragHandlers {
+  moved: (touch: Touch) => void;
+  cancelled: () => void;
+  ended: (touch: Touch, end: LeaseEnd, absorbed: boolean) => void;
 }
 
 export interface GestureCallbacks {
@@ -116,5 +125,23 @@ export function usePlayerGestures(callbacks: GestureCallbacks) {
     onContextMenu: (e: { preventDefault(): void }) => e.preventDefault(),
   });
 
-  return { drag, group, bind };
+  /** Lets a +/- button hand its press over once it moves far enough to be a drag. */
+  const bindButton = (playerId: PlayerId): ButtonDragHandlers => ({
+    moved: (touch) =>
+      setDrag({
+        fromId: playerId,
+        start: touch.origin,
+        current: { x: touch.x, y: touch.y },
+        targetId: playerAt(touch.x, touch.y),
+      }),
+    cancelled: () => setDrag(null),
+    ended: (_, end, absorbed) => {
+      setDrag(null);
+      if (absorbed || end.kind !== 'released') return;
+      const target = playerAt(end.event.clientX, end.event.clientY);
+      if (target) latest.current.onCommanderDrag(playerId, target);
+    },
+  });
+
+  return { drag, group, bind, bindButton };
 }

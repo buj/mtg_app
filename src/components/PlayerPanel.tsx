@@ -5,6 +5,7 @@ import { PLAYER_LOOK } from '../game/players';
 import type { Player, PlayerId } from '../game/types';
 import { useGameDispatch } from '../state/context';
 import { ExpandedControls } from './ExpandedControls';
+import type { ButtonDragHandlers } from '../hooks/usePlayerGestures';
 import { RepeatButton } from './RepeatButton';
 import styles from './PlayerPanel.module.css';
 
@@ -22,6 +23,8 @@ interface Props {
   mode: PanelMode;
   /** Pointer handlers for tap-to-expand and drag-for-commander-damage. */
   dragHandlers: DragHandlers;
+  /** Lets the +/- buttons start a commander damage drag too. */
+  buttonDrag: ButtonDragHandlers;
   onToggleExpand: () => void;
   /** Open the window to apply an effect to these players. */
   onEffect: (playerIds: PlayerId[]) => void;
@@ -49,7 +52,7 @@ function useRecentDelta(value: number, ms = 2000) {
 }
 
 export function PlayerPanel(props: Props) {
-  const { player, players, mode, dragHandlers, onToggleExpand, onEffect } = props;
+  const { player, players, mode, dragHandlers, buttonDrag, onToggleExpand, onEffect } = props;
   const dispatch = useGameDispatch();
   const changeLife = (delta: number) => dispatch({ type: 'changeLife', playerId: player.id, delta, timestamp: Date.now() });
   const delta = useRecentDelta(player.life);
@@ -120,6 +123,7 @@ export function PlayerPanel(props: Props) {
           onStep={(n) => changeLife(-n)}
           step={1}
           player={player.id}
+          onDrag={buttonDrag}
         >
           −
         </RepeatButton>
@@ -133,6 +137,7 @@ export function PlayerPanel(props: Props) {
           onStep={changeLife}
           step={1}
           player={player.id}
+          onDrag={buttonDrag}
         >
           +
         </RepeatButton>

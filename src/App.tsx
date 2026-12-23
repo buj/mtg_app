@@ -34,7 +34,7 @@ export default function App() {
   const [effectTargets, setEffectTargets] = useState<PlayerId[] | null>(null);
   const [lifeEditor, setLifeEditor] = useState<PlayerId | null>(null);
   const toggleExpanded = (id: PlayerId) => setExpanded((e) => (e === id ? null : id));
-  const { drag, group, bind } = usePlayerGestures({
+  const { drag, group, bind, bindButton } = usePlayerGestures({
     onTap: toggleExpanded,
     onHold: setLifeEditor,
     onCommanderDrag: (from, to) => setCommander({ from, to }),
@@ -69,6 +69,7 @@ export default function App() {
               players={players}
               mode={expanded === null ? 'normal' : expanded === player.id ? 'expanded' : 'compact'}
               dragHandlers={bind(player.id)}
+              buttonDrag={bindButton(player.id)}
               onToggleExpand={() => toggleExpanded(player.id)}
               onEffect={setEffectTargets}
               isGrouped={group.includes(player.id)}

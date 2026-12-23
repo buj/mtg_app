@@ -155,6 +155,33 @@ describe('applyEffect', () => {
   });
 });
 
+describe('applyEffect with mergeable taps', () => {
+  const tremor = (timestamp: number): GameAction => ({
+    type: 'applyEffect',
+    playerIds: ['p2', 'p3', 'p4'],
+    effect: 'life',
+    delta: -1,
+    timestamp,
+    mergeable: true,
+  });
+
+  it('merges quick repeats into one undo step', () => {
+    let s = run(start(), tremor(0), tremor(500), tremor(900));
+    expect(life(s)).toEqual([40, 37, 37, 37]);
+    expect(s.history).toHaveLength(1);
+    expect(s.history[0].entry).toMatchObject({ kind: 'effect', delta: -3 });
+    s = run(s, { type: 'undo' });
+    expect(life(s)).toEqual([40, 40, 40, 40]);
+  });
+
+  it('starts a new step after the window, or for different players', () => {
+    let s = run(start(), tremor(0), tremor(5000));
+    expect(s.history).toHaveLength(2);
+    s = run(s, { type: 'applyEffect', playerIds: ['p1', 'p2'], effect: 'life', delta: -1, timestamp: 5100, mergeable: true });
+    expect(s.history).toHaveLength(3);
+  });
+});
+
 describe('undo', () => {
   it('reverts one step at a time', () => {
     let s = run(

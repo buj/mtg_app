@@ -332,6 +332,18 @@ test.describe('Impact Tremors', () => {
     for (const id of ['p1', 'p2', 'p3', 'p4']) await expect(lifeOf(page, id)).toHaveAccessibleName(/40 life/);
   });
 
+  test('several quick taps are one undo step', async ({ page }) => {
+    await lifeOf(page, 'p1').click();
+    const button = page.getByRole('button', { name: /Impact Tremors/ });
+    await button.click();
+    await button.click();
+    await button.click();
+    await page.getByRole('button', { name: 'Close player controls' }).click();
+    for (const id of ['p2', 'p3', 'p4']) await expect(lifeOf(page, id)).toHaveAccessibleName(/37 life/);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    for (const id of ['p1', 'p2', 'p3', 'p4']) await expect(lifeOf(page, id)).toHaveAccessibleName(/40 life/);
+  });
+
   test('holding it opens the multi-player window with the other players chosen', async ({ page }) => {
     await lifeOf(page, 'p1').click();
     await page.waitForTimeout(500); // let the expand animation finish before aiming at the button

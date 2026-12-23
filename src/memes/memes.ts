@@ -19,6 +19,6 @@ export const MEMES: Meme[] = [
     // to "wake me up when I die".
     videoId: '5nwtHai3fMc',
     start: 36.6,
-    end: 64,
+    end: 70.5,
   },
 ];

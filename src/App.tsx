@@ -83,7 +83,7 @@ export default function App() {
       </main>
 
       {expanded === null && (
-        <div className={styles.centerControls}>
+        <div className={`${styles.centerControls} ${layout.controls === 'vertical' ? styles.vertical : ''}`}>
           <button className={styles.roundButton} aria-label="Menu" onClick={() => setDialog('menu')}>
             <svg viewBox="0 0 24 24" aria-hidden>
               <path d="M4 7h16M4 12h16M4 17h16" />

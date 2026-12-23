@@ -17,10 +17,12 @@ export interface Seat {
  */
 interface LayoutDef {
   label: string;
-  playerCount: 2 | 3 | 4;
+  playerCount: 2 | 3 | 4 | 5;
   rows: number;
   cols: number;
   seats: Seat[];
+  /** Direction of the buttons in the middle of the screen, relative to the phone. */
+  controls?: 'horizontal' | 'vertical';
 }
 
 const LAYOUT_DEFS = {
@@ -85,6 +87,34 @@ const LAYOUT_DEFS = {
     cols: 2,
     seats: [
       { row: 1, col: 1, colSpan: 2, rotation: 180 },
+      { row: 2, col: 2, rotation: 270 },
+      { row: 3, col: 1, colSpan: 2, rotation: 0 },
+      { row: 2, col: 1, rotation: 90 },
+    ],
+  },
+  '5-top-single': {
+    label: 'One top, two per side',
+    playerCount: 5,
+    rows: 3,
+    cols: 2,
+    controls: 'vertical',
+    seats: [
+      { row: 1, col: 1, colSpan: 2, rotation: 180 },
+      { row: 2, col: 2, rotation: 270 },
+      { row: 3, col: 2, rotation: 270 },
+      { row: 3, col: 1, rotation: 90 },
+      { row: 2, col: 1, rotation: 90 },
+    ],
+  },
+  '5-bottom-single': {
+    label: 'Two per side, one bottom',
+    playerCount: 5,
+    rows: 3,
+    cols: 2,
+    controls: 'vertical',
+    seats: [
+      { row: 1, col: 1, rotation: 90 },
+      { row: 1, col: 2, rotation: 270 },
       { row: 2, col: 2, rotation: 270 },
       { row: 3, col: 1, colSpan: 2, rotation: 0 },
       { row: 2, col: 1, rotation: 90 },

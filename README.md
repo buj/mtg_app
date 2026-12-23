@@ -1,6 +1,6 @@
 # MTG Life Counter
 
-A life counter for Magic: The Gathering Commander games (2–4 players). It's a static
+A life counter for Magic: The Gathering Commander games (2–5 players). It's a static
 progressive web app (PWA): install it to your home screen and it works offline.
 
 ## Using it

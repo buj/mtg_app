@@ -26,6 +26,6 @@ export const MEMES: Meme[] = [
     title: 'Genie in a Bottle',
     videoId: 'FCvxbuOiO_c',
     start: 40,
-    end: 73.5,
+    end: 73.4,
   },
 ];

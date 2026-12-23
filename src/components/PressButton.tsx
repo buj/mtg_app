@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { PlayerId } from '../game/players';
+import { DRAG_THRESHOLD, type ButtonDragHandlers } from '../hooks/usePlayerGestures';
 import { usePressRegistry } from '../state/pressContext';
 import styles from './PressButton.module.css';
 
@@ -17,6 +18,8 @@ interface Props {
    * multi-player touch, and the button does nothing.
    */
   player?: PlayerId;
+  /** If given, dragging from the button (rather than tapping it) is reported here instead of just ending the press. */
+  onDrag?: ButtonDragHandlers;
   className?: string;
   'aria-label': string;
   children: ReactNode;
@@ -28,6 +31,8 @@ interface ButtonPress {
   alive: boolean;
   /** Has the hold kicked in (so that lifting is no longer a tap)? */
   held: boolean;
+  /** Has the finger moved far enough that this is a drag, not a press of the button? */
+  dragging: boolean;
   repeat?: number;
 }
 
@@ -46,7 +51,7 @@ function isOver(element: Element, point: { clientX: number; clientY: number }): 
  * up by one effect, so nothing can be left running after the press, or after the
  * button itself is gone.
  */
-export function PressButton({ onTap, onHold, repeatMs, player, className, children, ...rest }: Props) {
+export function PressButton({ onTap, onHold, repeatMs, player, onDrag, className, children, ...rest }: Props) {
   const registry = usePressRegistry();
   const [press, setPress] = useState<ButtonPress | null>(null);
   const latest = useRef({ onTap, onHold });
@@ -73,16 +78,30 @@ export function PressButton({ onTap, onHold, repeatMs, player, className, childr
 
   const start = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 || press) return;
-    const p: ButtonPress = { alive: true, held: false };
+    const p: ButtonPress = { alive: true, held: false, dragging: false };
     const button = e.currentTarget;
     const stop = () => setPress((current) => (current === p ? null : current));
     setPress(p); // before begin(): begin() can end the press straight away
     registry.begin(button, e, player ?? null, {
       // Sliding off the button ends the press.
-      moved: (_, event) => !isOver(button, event) && stop(),
+      moved: (touch, event) => {
+        // Drifting about on the button is still a press; leaving it (far enough) is a drag.
+        const left = !isOver(button, event) && Math.hypot(touch.x - touch.origin.x, touch.y - touch.origin.y) >= DRAG_THRESHOLD;
+        if (onDrag && (p.dragging || left)) {
+          p.dragging = true;
+          stop(); // a drag is not a tap or a hold
+          onDrag.moved(touch);
+        } else if (!isOver(button, event)) {
+          stop();
+        }
+      },
       // Another player is being touched too: this is not a press of this button.
-      absorbed: stop,
-      ended: (_, end, absorbed) => {
+      absorbed: () => {
+        if (p.dragging) onDrag?.cancelled();
+        stop();
+      },
+      ended: (touch, end, absorbed) => {
+        if (p.dragging) onDrag?.ended(touch, end, absorbed);
         // Lifting the finger on the button, before the hold kicked in, is a tap.
         if (p.alive && !absorbed && !p.held && end.kind === 'released' && isOver(button, end.event)) {
           latest.current.onTap();

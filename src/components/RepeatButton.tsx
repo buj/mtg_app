@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { PlayerId } from '../game/players';
+import type { ButtonDragHandlers } from '../hooks/usePlayerGestures';
 import { PressButton } from './PressButton';
 
 const REPEAT_MS = 500;
@@ -11,6 +12,7 @@ interface Props {
   holdStep?: number;
   /** See PressButton. */
   player?: PlayerId;
+  onDrag?: ButtonDragHandlers;
   className?: string;
   'aria-label': string;
   children: ReactNode;

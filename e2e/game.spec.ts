@@ -417,6 +417,14 @@ test('drags from one player to another for commander damage', async ({ page }) =
   await expect(seat(page, 'p3').getByTitle('Commander damage from Blue')).toHaveText('⚔3');
 });
 
+test('drags from a +/- button to another player for commander damage', async ({ page }) => {
+  await dragBetween(page, page.getByRole('button', { name: 'Blue lose 1 life' }), lifeOf(page, 'p3'));
+  await expect(page.getByRole('dialog', { name: 'Commander damage' })).toBeVisible();
+  await page.getByRole('dialog', { name: 'Commander damage' }).getByRole('button', { name: 'Done' }).click();
+  // The drag was not a tap on the button.
+  await expect(lifeOf(page, 'p1')).toHaveAccessibleName(/40 life/);
+});
+
 test('takes commander damage from your own commander by dragging within your own section', async ({ page }) => {
   const a = (await lifeOf(page, 'p1').boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);

@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/mtg_app/sw.js', { scope: '/mtg_app/' })})}

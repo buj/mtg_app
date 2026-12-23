@@ -560,6 +560,12 @@ test.describe('memes', () => {
     const seeks = (await page.evaluate(() => (window as any).__yt.calls as string[])).filter((c) => c.startsWith('seek'));
     expect(seeks).toEqual(['seek 36.6', 'seek 36.6']); // once on load, once on replay
 
+    // Another clip replaces the first, and it starts where its own cut starts.
+    await dialog.getByRole('button', { name: /Genie in a Bottle/ }).click();
+    await expect(pause).toBeVisible();
+    expect(await page.evaluate(() => (window as any).__yt.player.opts.videoId)).toBe('FCvxbuOiO_c');
+    expect(await page.evaluate(() => (window as any).__yt.calls.filter((c: string) => c.startsWith('seek')).at(-1))).toBe('seek 40');
+
     await dialog.getByRole('button', { name: 'Close' }).click();
     expect(await page.evaluate(() => (window as any).__yt.calls.at(-1))).toBe('destroy');
   });

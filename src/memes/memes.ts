@@ -3,7 +3,7 @@ export interface Meme {
   id: string;
   title: string;
   /** Who made it, shown under the title. */
-  by: string;
+  by?: string;
   videoId: string;
   /** Where the clip starts and ends in the video, in seconds (fractions allowed). */
   start: number;
@@ -20,5 +20,12 @@ export const MEMES: Meme[] = [
     videoId: '5nwtHai3fMc',
     start: 36.6,
     end: 70.5,
+  },
+  {
+    id: 'genie-in-a-bottle',
+    title: 'Genie in a Bottle',
+    videoId: 'FCvxbuOiO_c',
+    start: 40,
+    end: 73,
   },
 ];

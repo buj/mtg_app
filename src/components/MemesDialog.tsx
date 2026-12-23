@@ -158,7 +158,7 @@ export function MemesDialog({ onClose }: { onClose: () => void }) {
             onClick={() => setSelected(meme)}
           >
             {meme.title}
-            <span className={dialogStyles.muted}>{meme.by}</span>
+            {meme.by && <span className={dialogStyles.muted}>{meme.by}</span>}
           </button>
         ))}
       </div>

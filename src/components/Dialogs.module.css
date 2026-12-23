@@ -175,7 +175,7 @@
 }
 
 .chipToggle[aria-pressed='true'] {
-  background: var(--chip-color);
+  background-color: var(--chip-color);
 }
 
 .effects button[aria-pressed='true'] {

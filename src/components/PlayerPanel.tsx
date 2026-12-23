@@ -64,6 +64,7 @@ export function PlayerPanel(props: Props) {
       text: `${c.symbol}${player.counters[c.id]}`,
       title: c.label,
       color: undefined as string | undefined,
+      pattern: undefined as string | undefined,
     })),
     ...players
       .filter((o) => (player.commanderDamage[o.id] ?? 0) > 0)
@@ -72,6 +73,7 @@ export function PlayerPanel(props: Props) {
         text: `⚔${player.commanderDamage[o.id]}`,
         title: `Commander damage from ${PLAYER_LOOK[o.id].label}${o.id === player.id ? ' (own commander)' : ''}`,
         color: PLAYER_LOOK[o.id].color,
+        pattern: PLAYER_LOOK[o.id].pattern,
       })),
   ];
 
@@ -101,7 +103,7 @@ export function PlayerPanel(props: Props) {
       {badges.length > 0 && (
         <span className={styles.badges}>
           {badges.map((b) => (
-            <span key={b.key} className={styles.badge} title={b.title} style={{ '--badge-color': b.color } as CSSProperties}>
+            <span key={b.key} className={styles.badge} title={b.title} data-pattern={b.pattern} style={{ '--badge-color': b.color } as CSSProperties}>
               {b.text}
             </span>
           ))}
@@ -114,6 +116,7 @@ export function PlayerPanel(props: Props) {
     <div
       className={classes}
       data-picked={props.isPicked || undefined}
+      data-pattern={look.pattern}
       style={{ '--player-color': look.color } as CSSProperties}
     >
       {mode === 'normal' && (

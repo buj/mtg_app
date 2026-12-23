@@ -64,6 +64,7 @@ export function EffectDialog({ initial, rotation, onClose }: Props) {
               key={p.id}
               className={styles.chipToggle}
               aria-pressed={selected.includes(p.id)}
+              data-pattern={PLAYER_LOOK[p.id].pattern}
               style={{ '--chip-color': PLAYER_LOOK[p.id].color } as CSSProperties}
               onClick={() => toggle(p.id)}
             >

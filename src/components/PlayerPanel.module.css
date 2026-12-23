@@ -4,10 +4,10 @@
   height: 100%;
   display: grid;
   grid-template-columns: 1fr 1.3fr 1fr;
-  background: color-mix(in oklab, var(--player-color) 72%, black);
+  background-color: color-mix(in oklab, var(--player-color) 72%, black);
   border-radius: 0.9rem;
   transition:
-    background 0.2s,
+    background-color 0.2s,
     box-shadow 0.2s,
     filter 0.2s;
   container-type: size;
@@ -81,7 +81,7 @@
   border-radius: 999px;
   font-size: max(0.7rem, min(8cqh, 5cqw));
   font-weight: 700;
-  background: color-mix(in oklab, var(--badge-color, white) 55%, black);
+  background-color: color-mix(in oklab, var(--badge-color, white) 55%, black);
   border: 1px solid rgb(255 255 255 / 0.35);
 }
 
@@ -121,5 +121,11 @@
 .expanded {
   grid-template-columns: 1fr;
   grid-template-rows: minmax(0, 1fr);
-  background: color-mix(in oklab, var(--player-color) 45%, #111);
+  background-color: color-mix(in oklab, var(--player-color) 45%, #111);
+}
+
+/* Badges are small, so use a finer, stronger pattern. */
+.badge[data-pattern] {
+  --pat-size: 6px;
+  --pat-ink: rgb(255 255 255 / 0.3);
 }

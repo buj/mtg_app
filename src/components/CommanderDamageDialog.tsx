@@ -36,11 +36,11 @@ export function CommanderDamageDialog({ source, target, rotation, onClose }: Pro
       }
     >
       <p className={styles.matchup}>
-        <span className={styles.chip} style={{ background: from.color }}>
+        <span className={styles.chip} data-pattern={from.pattern} style={{ backgroundColor: from.color }}>
           {from.label}
         </span>
         <span aria-hidden>→</span>
-        <span className={styles.chip} style={{ background: to.color }}>
+        <span className={styles.chip} data-pattern={to.pattern} style={{ backgroundColor: to.color }}>
           {to.label}
         </span>
       </p>

@@ -21,6 +21,8 @@ interface LayoutDef {
   rows: number;
   cols: number;
   seats: Seat[];
+  /** Direction of the buttons in the middle of the screen, relative to the phone. */
+  controls?: 'horizontal' | 'vertical';
 }
 
 const LAYOUT_DEFS = {
@@ -95,6 +97,7 @@ const LAYOUT_DEFS = {
     playerCount: 5,
     rows: 3,
     cols: 2,
+    controls: 'vertical',
     seats: [
       { row: 1, col: 1, colSpan: 2, rotation: 180 },
       { row: 2, col: 2, rotation: 270 },
@@ -108,6 +111,7 @@ const LAYOUT_DEFS = {
     playerCount: 5,
     rows: 3,
     cols: 2,
+    controls: 'vertical',
     seats: [
       { row: 1, col: 1, rotation: 90 },
       { row: 1, col: 2, rotation: 270 },
